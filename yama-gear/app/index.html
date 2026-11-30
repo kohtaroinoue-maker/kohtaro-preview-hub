@@ -598,7 +598,9 @@ input{font:inherit;color:inherit}
       <li>♡でいいね。投稿を押すと持っていったギアが見られ、他の人のギアは「気になる」に入れられます</li>
       <li>ギアの行をタップすると詳細へ。いちばん下に、そのギアが出てくる投稿が並びます</li>
       <li>戻るのは左上の「‹」か、左端からのスワイプです</li>
-      <li>Gear の「登録」から、型番タグの撮影（まね）で登録できます</li>
+      <li>作る・足すのは、どの画面も<b>右下の丸いボタン</b>です（Home＝投稿、Trip＝新しい計画、山行の中＝ギアを追加、Gear＝ギアを登録）</li>
+      <li>Gear の ＋ から、型番タグの撮影（まね）で登録できます</li>
+      <li>検索は空白で区切って絞れます（例: テント 1kg以下）。「シュラフ」「バーナー」のような別の呼び方でも出ます</li>
       <li>Trip では個数の ＋－ と左スワイプでの「外す」が動きます</li>
       <li>ギア詳細は、前に相談した<b>2層の作り（最初は大事なことだけ、深い情報は一段奥）</b>の案です</li>
     </ul>
@@ -1014,12 +1016,12 @@ function buildGearPage(){
       '<header class="bighead">'+CONTOUR+
         '<div class="titleRow"><div><div class="label">ギア管理</div><h1 class="title">Gear</h1></div>'+
         '<div class="sum"><div><span class="num" id="g-count">0</span></div><div class="small" id="g-sum"></div></div></div>'+
-        '<div class="searchRow"><label class="search">'+icon('search', 18, 'var(--mute)')+'<input id="q" type="search" enterkeyhint="search" placeholder="'+Q_HINT+'" autocomplete="off"></label>'+
-        '<button type="button" class="btn primary" data-act="new">'+icon('plus', 16, 'var(--paper)')+'登録</button></div>'+
+        '<div class="searchRow"><label class="search">'+icon('search', 18, 'var(--mute)')+'<input id="q" type="search" enterkeyhint="search" placeholder="'+Q_HINT+'" autocomplete="off"></label></div>'+
       '</header>'+
       '<div class="chips" id="chips"></div>'+
       '<div class="list" id="g-list"></div>'+
-    '</div>';
+    '</div>'+
+    '<button type="button" class="fab" data-act="new" aria-label="ギアを登録">'+icon('plus', 26, 'var(--paper)')+'</button>';
   const sc = $('#g-scroll');
   sc.addEventListener('scroll', () => $('#g-compact').classList.toggle('on', sc.scrollTop > 64), { passive:true });
   $('#q').addEventListener('input', e => { UI.q = e.target.value.trim(); renderGear(false); });
@@ -1038,7 +1040,7 @@ function renderGear(animate){
   const hit = gearMatcher(UI.q);
   const items = S.gear.filter(x => x.status === UI.tab && (!UI.cat || x.cat === UI.cat) && (!UI.fav || x.fav) && hit(x));
   let html = groupedRows(items, animate);
-  if (!items.length) html = '<div class="empty">'+(counts.owned ? '該当するギアがありません。' : 'まだギアがありません。「登録」から入れていきましょう。')+'</div>';
+  if (!items.length) html = '<div class="empty">'+(counts.owned ? '該当するギアがありません。' : 'まだギアがありません。右下の ＋ から入れていきましょう。')+'</div>';
   // 気になる・手放したは一段奥に
   const wishItems = S.gear.filter(x => x.status === 'wish'), wp = wishItems.filter(x => x.price != null).reduce((a, x) => a + x.price, 0);
   html += '<div class="group" style="margin-top:28px">'+
