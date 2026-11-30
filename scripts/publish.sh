@@ -30,6 +30,19 @@ if [ -n "$MISSING" ]; then
 fi
 echo "✅ 個人情報チェック・noindex OK"
 
+# 2b. HTML の中の <script> の構文チェック（壊れた版を公開しない。実行はせず、読めるかだけ見る）
+if command -v node >/dev/null; then
+  for f in $(git status --porcelain -- "$PROJECT" | awk '{print $2}' | grep '\.html$' || true); do
+    node -e '
+      const f = process.argv[1], s = require("fs").readFileSync(f, "utf8");
+      const code = [...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join("\n;\n");
+      try { new (require("vm").Script)(code, { filename: f }); }
+      catch (e) { console.error("❌ " + f + " の <script> が読めません: " + e.message); process.exit(1); }
+    ' "$f" || exit 1
+  done
+  echo "✅ <script> の構文 OK"
+fi
+
 # 3. commit / push（このプロジェクトとハブ目次だけ）
 git add -- "$PROJECT" index.html
 if git diff --cached --quiet; then
@@ -54,5 +67,6 @@ for f in $FILES; do
     if [ "$got" = "$want" ]; then ok=1; break; fi
     sleep 15
   done
-  if [ -n "$ok" ]; then echo "🌐 反映済み: $url"; else echo "⚠️  4分待っても反映を確認できません: $url"; exit 2; fi
+  # スマホは最長 10 分前の版を出すことがあるので、渡す URL には時刻を付ける
+  if [ -n "$ok" ]; then echo "🌐 反映済み: $url"; echo "📱 渡す URL: $url?v=$(date +%H%M)"; else echo "⚠️  4分待っても反映を確認できません: $url"; exit 2; fi
 done
