@@ -516,6 +516,11 @@ input{font:inherit;color:inherit}
 .tbtn.ok[disabled]{opacity:.25}
 .tbtn.pill{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 14px 0 11px;border-radius:17px;background:var(--ink);color:var(--paper);font-size:14px;margin-right:4px}
 .tbtn.pill[disabled]{opacity:.25}
+/* 設定の入・切 */
+.tgl{flex:none;position:relative;width:46px;height:28px;border-radius:14px;background:var(--line);transition:background .2s}
+.tgl::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s var(--ease)}
+.tgl.on{background:var(--ink)}
+.tgl.on::after{transform:translateX(18px)}
 .nav .back{padding:0 10px 0 6px}
 .dialog .db button{display:flex;align-items:center;justify-content:center}
 
@@ -827,7 +832,14 @@ const SRC_NAME = { cat:'カタログ・公表値', ai:'AI 推定（型番タグ�
 let seq = 100;
 const byId = id => S.gear.find(x => x.id === id);
 const listById = id => S.lists.find(x => x.id === id);
-const fmtW = gr => gr >= 1000 ? [(gr/1000).toFixed(2), 'kg'] : [String(Math.round(gr)), 'g'];
+// 設定（好みが分かれて、毎回変えるのが面倒な物だけ）。並び順のように使うたびに変える物は、設定にせず前回の物を覚える
+const PREF_DEFAULT = { unit:'metric', finishPost:true, photosAll:false, packCheck:true, coldAlert:true, catTag:{} };
+let PREF = JSON.parse(JSON.stringify(PREF_DEFAULT));
+// 重さの出し方: g・kg（1 kg から kg）／oz・lb（1 lb から lb）。入れる欄は g のまま（この試作）
+const fmtW = gr => {
+  if (PREF.unit === 'imperial') { const oz = gr / 28.3495; return oz < 16 ? [oz.toFixed(1), 'oz'] : [(gr / 453.592).toFixed(2), 'lb']; }
+  return gr >= 1000 ? [(gr/1000).toFixed(2), 'kg'] : [String(Math.round(gr)), 'g'];
+};
 const wTxt = gr => fmtW(gr).join(' ');
 const yen = n => '約 ¥' + n.toLocaleString('en-US');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -842,7 +854,7 @@ function wishAgainst(w){
   const pool = same.length ? same : owned.filter(x => x.cat === w.cat);
   return pool.sort((a, b) => b.w - a.w)[0];
 }
-const delta = d => (d < 0 ? '−' : '＋') + Math.abs(d) + ' g';
+const delta = d => (d < 0 ? '−' : '＋') + (PREF.unit === 'imperial' ? wTxt(Math.abs(d)) : Math.abs(Math.round(d)) + ' g');
 
 /* ---------- 検索（Gear の一覧・ギアを追加で共通） ---------- */
 // 空白で区切ると、全部に当てはまる物だけに絞る（「テント 1P」）。
@@ -860,14 +872,15 @@ function numCond(t){
   const OP = { '以下':'le', '以内':'le', '未満':'lt', '以上':'ge' };
   let m = t.match(/^¥?(\d+(?:\.\d+)?)(万円?|円)(以下|以内|未満|以上)?$/) || t.match(/^¥(\d+)()(以下|以内|未満|以上)?$/);
   if (m) return { key:'price', op:OP[m[3]] || 'le', v:+m[1] * (m[2].startsWith('万') ? 10000 : 1) };
-  m = t.match(/^(\d+(?:\.\d+)?)(kg|g)(以下|以内|未満|以上)?$/);
-  if (m) return { key:'w', op:OP[m[3]] || 'le', v:+m[1] * (m[2] === 'kg' ? 1000 : 1) };
-  m = t.match(/^(<=?|>=?)(\d+(?:\.\d+)?)(kg|g)?$/);
-  if (m) return { key:'w', op:{ '<':'lt', '<=':'le', '>':'gt', '>=':'ge' }[m[1]], v:+m[2] * (m[3] === 'kg' ? 1000 : 1) };
+  const UNIT_G = { g:1, kg:1000, oz:28.3495, lb:453.592 };
+  m = t.match(/^(\d+(?:\.\d+)?)(kg|g|oz|lb)(以下|以内|未満|以上)?$/);
+  if (m) return { key:'w', op:OP[m[3]] || 'le', v:+m[1] * UNIT_G[m[2]] };
+  m = t.match(/^(<=?|>=?)(\d+(?:\.\d+)?)(kg|g|oz|lb)?$/);
+  if (m) return { key:'w', op:{ '<':'lt', '<=':'le', '>':'gt', '>=':'ge' }[m[1]], v:+m[2] * UNIT_G[m[3] || 'g'] };
   return null;
 }
 const hayOf = x => normQ([x.name, x.brand || '', CAT[x.cat] ? CAT[x.cat].label + ' ' + CAT[x.cat].en : '', x.type || ''].join(' '));
-const qTokens = q => normQ(q).replace(/(\d)\s+(kg|g)(?![a-z])/g, '$1$2').replace(/\s+(以下|以内|未満|以上)/g, '$1').split(/\s+/).filter(Boolean);
+const qTokens = q => normQ(q).replace(/(\d)\s+(kg|g|oz|lb)(?![a-z])/g, '$1$2').replace(/\s+(以下|以内|未満|以上)/g, '$1').split(/\s+/).filter(Boolean);
 function gearMatcher(query){
   const tests = qTokens(query).map(t => {
     const c = numCond(t);
@@ -1677,7 +1690,8 @@ const listCount = l => l.items.reduce((a, it) => a + it[1], 0);
 const WTAG = { base:'ベース', worn:'行動着', cons:'食料・水' };
 const TGROUPS = [['base', 'ベース', 'なし'], ['cons', '食料・水', 'なし'], ['worn', '行動着', 'なし']];
 // 決めていなければ: 食料・水＝消耗品、足まわり（靴）＝行動着、それ以外（レインウェア・防寒着も）＝ベース。どれも編集できる
-const defaultTag = x => x.tag || (['food', 'water'].includes(x.cat) ? 'cons' : x.cat === 'footwear' ? 'worn' : 'base');
+const catTag = c => (PREF.catTag || {})[c] || (['food', 'water'].includes(c) ? 'cons' : c === 'footwear' ? 'worn' : 'base');
+const defaultTag = x => x.tag || catTag(x.cat);
 // 想定最低気温
 const tTxt = t => t == null ? '未設定' : (t < 0 ? '−' + Math.abs(t) : t) + '℃';
 function openTempSheet(l, after, opt){
@@ -1714,9 +1728,10 @@ function coldCheck(l){
 }
 // 隠したときの状況（気温・寝袋・対応温度）を覚えておき、状況が変わったらまた出す
 const coldKey = (l, c) => [c.level, l.minTemp, c.gid || '', c.gid && byId(c.gid) ? byId(c.gid).comfort : ''].join('|');
-function visibleCold(l){ const c = coldCheck(l); return c && l.coldHidden !== coldKey(l, c) ? c : null; }
+function visibleCold(l){ if (!PREF.coldAlert) return null; const c = coldCheck(l); return c && l.coldHidden !== coldKey(l, c) ? c : null; }
 // 隠した知らせの代わりに残す小さな印（押すとまた開く）
 function coldMini(l){
+  if (!PREF.coldAlert) return '';
   const c = coldCheck(l); if (!c || l.coldHidden !== coldKey(l, c)) return '';
   return '<button type="button" class="coldmini '+c.level+'" data-coldshow aria-label="寒さの知らせを開く">'+icon(c.level === 'ok' ? 'check' : 'temp', 13, c.level === 'warn' ? 'var(--warn)' : c.level === 'ok' ? 'var(--blue)' : 'var(--mute)')+'</button>';
 }
@@ -1883,7 +1898,7 @@ function packCheck(l){
   return out;
 }
 function packCheckCard(l){
-  if (l.status === 'done' || !l.items.length) return '';
+  if (!PREF.packCheck || l.status === 'done' || !l.items.length) return '';
   const issues = packCheck(l), open = l.chkOpen !== false;
   const n = issues.length;
   return '<div class="pchk'+(n ? ' has' : ' okc')+'">'+
@@ -2593,7 +2608,7 @@ $('#tp-home').addEventListener('click', e => {
 function openPost(pre, after, opt){
   opt = opt || {};
   const fin = opt.finish ? listById(pre) : null;
-  let posting = true;
+  let posting = fin ? PREF.finishPost : true;
   const doneTrips = S.lists.filter(l => l.status === 'done').sort((a, b) => b.date.localeCompare(a.date));
   let pick = pre || (doneTrips[0] || {}).id, photos = [];
   const finW = fin ? tripW(fin) : null;
@@ -2617,12 +2632,21 @@ function openPost(pre, after, opt){
       sync(); ta.addEventListener('input', sync);
       if (!fin) setTimeout(() => ta.focus(), 450);
       // 投稿しない時は、右上は ✓（完了）
+      const applySeg = () => {
+        sh.querySelector('#p-seg .thumb').style.transform = 'translateX(' + (posting ? 0 : 100) + '%)';
+        sh.querySelectorAll('[data-ps]').forEach(x => x.classList.toggle('on', (x.dataset.ps === '1') === posting));
+        sh.querySelector('#p-post').style.display = posting ? '' : 'none';
+        sh.querySelector('#p-later').style.display = posting ? 'none' : '';
+        setRight();
+      };
       const setRight = () => { if (posting) { b.classList.remove('ok'); b.classList.add('pill'); b.innerHTML = pillHtml('投稿', 'send'); b.setAttribute('aria-label', '投稿'); } else { b.classList.remove('pill'); b.classList.add('ok'); b.innerHTML = icon('check', 20, 'var(--paper)'); b.setAttribute('aria-label', '完了'); } };
+      if (fin) applySeg();
       // 写真は投稿の窓では足さない。山行に入れてある写真から、載せる物だけ選ぶ（初めは 1 枚も選ばない。載せたくない写真が勝手に出ないように）
-      let ptags = {}, chosen = new Set();
+      let ptags = {}, chosen = null;
       function drawPh(){
         const l = listById(pick), all = l ? (l.photos || []) : [];
         photos = all.slice();
+        if (chosen === null) chosen = new Set(PREF.photosAll ? all : []);   // 初めに選んでおくかは設定から
         sh.querySelector('#p-phl').textContent = all.length ? '載せる写真 ' + chosen.size + ' / ' + all.length : '写真';
         sh.querySelector('#p-ph').innerHTML = all.length
           ? all.map(id => { const on = chosen.has(id), n = (ptags[id] || []).length;
@@ -2649,16 +2673,9 @@ function openPost(pre, after, opt){
       }
       sh.addEventListener('click', e => {
         const ps = e.target.closest('[data-ps]');
-        if (ps) {
-          posting = ps.dataset.ps === '1';
-          sh.querySelector('#p-seg .thumb').style.transform = 'translateX(' + (posting ? 0 : 100) + '%)';
-          sh.querySelectorAll('[data-ps]').forEach(x => x.classList.toggle('on', x === ps));
-          sh.querySelector('#p-post').style.display = posting ? '' : 'none';
-          sh.querySelector('#p-later').style.display = posting ? 'none' : '';
-          return setRight();
-        }
+        if (ps) { posting = ps.dataset.ps === '1'; return applySeg(); }
         const c = e.target.closest('[data-pl]'); if (c) { pick = c.dataset.pl; sh.querySelectorAll('[data-pl]').forEach(x => x.classList.toggle('on', x === c)); }
-        if (c) { chosen = new Set(); ptags = {}; drawPh(); }
+        if (c) { chosen = null; ptags = {}; drawPh(); }
         const pg = e.target.closest('[data-ptag]'); if (pg) return openTagSheet(pg.dataset.ptag);
         const pp = e.target.closest('[data-pp]');
         if (pp) { const id = pp.dataset.pp; chosen.has(id) ? chosen.delete(id) : chosen.add(id); drawPh(); const t = sh.querySelector('[data-pp="'+id+'"]'); if (t && chosen.has(id)) t.classList.add('pop'); }
@@ -2676,8 +2693,21 @@ function openPost(pre, after, opt){
 
 /* ---------- 設定（自分のプロフィール右上の歯車から） ---------- */
 function openSettings(){
+  // 選ぶ項目: [値, 行に出す短い言葉, 選ぶ時の言葉]
+  const OPTS = {
+    unit:[['metric', 'g・kg', 'g・kg'], ['imperial', 'oz・lb', 'oz・lb']],
+    finishPost:[[true, '投稿する', '「投稿する」を先に選んでおく'], [false, '投稿しない', '「投稿しない」を先に選んでおく']],
+    photosAll:[[false, '選ばない', '初めは 1 枚も選ばない'], [true, '全部', '初めは全部選んでおく']]
+  };
+  const pick = (k, ic, title) => '<div class="gr" data-pref="'+k+'"><span class="gi">'+icon(ic, 22)+'</span><span class="gt">'+title+'</span><span class="gv">'+OPTS[k].find(v => v[0] === PREF[k])[1]+'</span>'+icon('chev', 16, 'var(--faint)')+'</div>';
+  const sw = (k, ic, title, sub) => '<div class="gr" data-tog="'+k+'" role="switch" aria-checked="'+!!PREF[k]+'"><span class="gi">'+icon(ic, 22)+'</span><span class="gt">'+title+'<small>'+sub+'</small></span><span class="tgl'+(PREF[k] ? ' on' : '')+'"></span></div>';
   const s = push(() => nav('プロフィール', '設定') + '<div class="scroll"><div class="dhead"><div class="label">SETTINGS</div><h2 style="font-family:var(--serif);font-weight:900;font-size:24px;margin:4px 0 0">設定</h2></div>'+
-    '<div class="group" style="margin-top:14px">'+
+    '<div class="ghead"><b>表示</b><span class="label">DISPLAY</span></div><div class="group" style="margin-top:0">'+pick('unit', 'weight', '重さの単位')+'</div>'+
+    '<div class="ghead"><b>投稿</b><span class="label">POST</span></div><div class="group" style="margin-top:0">'+pick('finishPost', 'mountain', '山行を完了した時')+pick('photosAll', 'image', '投稿の写真')+'</div>'+
+    '<div class="ghead"><b>知らせ</b><span class="label">ALERTS</span></div><div class="group" style="margin-top:0">'+
+      sw('packCheck', 'check', '持ち物チェック', '足りない物を山行の画面で知らせる')+sw('coldAlert', 'temp', '寒さの知らせ', '寝袋と想定最低気温を比べる')+'</div>'+
+    '<div class="ghead"><b>データ</b><span class="label">DATA</span></div>'+
+    '<div class="group" style="margin-top:0">'+
       '<div class="gr" data-s="cats"><span class="gi">'+icon('type', 22)+'</span><span class="gt">カテゴリ</span><span class="gv">'+CATS.length+' 個</span>'+icon('chev', 16, 'var(--faint)')+'</div>'+
       '<div class="gr" data-s="backup"><span class="gi">'+icon('backup', 22)+'</span><span class="gt">データのバックアップ</span><span class="gv"></span>'+icon('chev', 16, 'var(--faint)')+'</div>'+
       '<div class="gr" data-s="ai"><span class="gi">'+icon('ai', 22)+'</span><span class="gt">AI（Gemini）</span><span class="gv">使える</span>'+icon('chev', 16, 'var(--faint)')+'</div>'+
@@ -2694,12 +2724,26 @@ function openSettings(){
       SETS.map(x => '<button type="button" class="'+(x.id === SET ? 'on' : '')+'" data-set="'+x.id+'" style="font-size:13px">'+x.name.split(' ')[0]+'</button>').join('')+'</div>'+
     '<div class="btnrow"><button type="button" class="btn secondary block" data-reset>データを最初に戻す</button></div></div>');
   s.addEventListener('click', e => {
+    const pf = e.target.closest('[data-pref]');
+    if (pf) { const k = pf.dataset.pref;
+      return void actionSheet(OPTS[k].map(([v, , long], i) => ({ label:(v === PREF[k] ? '<span style="vertical-align:-3px;margin-right:6px">'+icon('check', 18)+'</span>' : '') + long, value:String(i) })))
+        .then(r => { if (r == null) return; PREF[k] = OPTS[k][+r][0]; refreshAll(); }); }
+    const tg = e.target.closest('[data-tog]'); if (tg) { PREF[tg.dataset.tog] = !PREF[tg.dataset.tog]; return refreshAll(); }
     const st = e.target.closest('[data-set]'); if (st) return setIconSet(st.dataset.set);
     if (e.target.closest('[data-reset]')) return dialog('最初に戻しますか？', '試作の中で変えた内容がすべて元に戻ります。', [{ label:icon('close', 20, 'var(--ink)'), value:false }, { label:'戻す', value:true, danger:true }])
-      .then(ok => { if (ok) { S = JSON.parse(JSON.stringify(SEED)); normAll(); refreshAll(); toast('最初に戻しました'); } });
+      .then(ok => { if (ok) { S = JSON.parse(JSON.stringify(SEED)); PREF = JSON.parse(JSON.stringify(PREF_DEFAULT)); normAll(); refreshAll(); toast('最初に戻しました'); } });
     const r = e.target.closest('[data-s]'); if (!r) return;
-    if (r.dataset.s === 'cats') push(() => nav('設定', 'カテゴリ') + '<div class="scroll"><div class="ghead"><b>カテゴリ</b><span class="label">CATEGORIES</span></div><div class="group">'+
-      CATS.map(c => '<div class="gr static"><span class="gi">'+icon(c.id, 22)+'</span><span class="gt">'+c.label+'<small>'+c.en+'</small></span><span class="gv">'+S.gear.filter(x => x.cat === c.id && x.status === 'owned').length+' 点</span></div>').join('')+'</div><div style="height:40px"></div></div>');
+    if (r.dataset.s === 'cats') {
+      // カテゴリごとの数え方（ベース／食料・水／行動着）。山行にギアを入れた時の初めの大枠になる（ギアごと・山行ごとにも変えられる）
+      const cs = push(() => nav('設定', 'カテゴリ') + '<div class="scroll"><div class="ghead"><b>カテゴリ</b><span class="label">CATEGORIES</span><span class="small" style="margin-left:auto">数え方</span></div><div class="group">'+
+        CATS.map(c => '<div class="gr" data-ctag="'+c.id+'"><span class="gi">'+icon(c.id, 22)+'</span><span class="gt">'+c.label+'<small>'+c.en+' ・ '+S.gear.filter(x => x.cat === c.id && x.status === 'owned').length+' 点</small></span><span class="gv">'+WTAG[catTag(c.id)]+'</span>'+icon('chev', 16, 'var(--faint)')+'</div>').join('')+'</div><div style="height:40px"></div></div>');
+      cs.addEventListener('click', e2 => {
+        const ct = e2.target.closest('[data-ctag]'); if (!ct) return;
+        const c = ct.dataset.ctag, cur = catTag(c);
+        actionSheet(TGROUPS.map(([t, label]) => ({ label:(t === cur ? '<span style="vertical-align:-3px;margin-right:6px">'+icon('check', 18)+'</span>' : '') + label, value:t })))
+          .then(v => { if (!v || v === cur) return; PREF.catTag[c] = v; refreshAll(); toast(CAT[c].label + ' は「' + WTAG[v] + '」で数えます'); });
+      });
+    }
     if (r.dataset.s === 'backup') push(() => nav('設定', 'バックアップ') + '<div class="scroll"><div class="dhead"><div class="label">BACKUP</div><h2 style="font-family:var(--serif);font-size:22px;margin:4px 0">データのバックアップ</h2><p class="small" style="line-height:1.8">ギアと山行計画を1つのファイルに書き出します。機種変更のときに取り込めます。</p></div>'+
       '<div class="btnrow"><button type="button" class="btn primary block" data-fake="書き出しました（試作）">JSON を書き出す</button><button type="button" class="btn secondary block" data-fake="取り込みはこの試作では省略">JSON を取り込む</button></div></div>')
       .addEventListener('click', e => { const f = e.target.closest('[data-fake]'); if (f) toast(f.dataset.fake); });
