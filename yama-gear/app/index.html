@@ -348,6 +348,8 @@ input{font:inherit;color:inherit}
 .agmore{display:flex;padding:0 20px 10px}
 /* 持ち物の行の「⋯」と、その行だけの操作の窓 */
 .swipe .fg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.rmore{flex:none;width:36px;height:40px;margin-right:-6px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.rmore:active{background:var(--press)}
 .swipe .fg.holding{background:var(--press);transition:background .45s linear}
 .rmenu .rmh{display:flex;align-items:baseline;gap:10px;padding:16px 18px 10px}
 .rmenu .rmh b{flex:1;min-width:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -634,7 +636,7 @@ input{font:inherit;color:inherit}
       <li>作る・足すのは、どの画面も<b>右下の丸いボタン</b>です（Home＝投稿、Trip＝新しい計画、山行の中＝ギアを追加、Gear＝ギアを登録）</li>
       <li>Gear の ＋ から、型番タグの撮影（まね）で登録できます</li>
       <li>検索は空白で区切って絞れます（例: テント 1kg以下）。「シュラフ」「バーナー」のような別の呼び方でも出ます</li>
-      <li>Trip の持ち物は、行を押すとギアの詳細、長押しで 個数・数え方・変更・外す</li>
+      <li>Trip の持ち物は、行を押すとギアの詳細、右の ⋯ で 個数・数え方・変更・外す（長押しでも同じ）</li>
       <li>ギア詳細は、前に相談した<b>2層の作り（最初は大事なことだけ、深い情報は一段奥）</b>の案です</li>
     </ul>
     <p class="small">ギア名は架空です。変更は保存されず、再読み込みで元に戻ります。</p>
@@ -1953,7 +1955,9 @@ function openList(lid){
         const dim = done && unused;
         return '<div class="swipe" data-row="'+gid+'"><div class="fg'+(dim ? ' dim' : '')+(done ? '' : ' nock')+'">'+ck+
           '<div class="rm" data-open="'+gid+'"><div class="nm">'+esc(x.name)+'</div><div class="small">'+wTxt(x.w)+(q > 1 ? ' × ' + q : '')+(x.status === 'wish' ? '<span class="wst" role="img" aria-label="気になる">'+icon('star_on', 12, 'var(--mute)')+'</span>' : '')+(done && unused ? ' ・ 使わなかった' : '')+'</div></div>'+
-          '<span class="lw2 num" style="font-size:15px">'+wTxt(x.w * q)+'</span></div></div>';
+          '<span class="lw2 num" style="font-size:15px">'+wTxt(x.w * q)+'</span>'+
+          // 操作の入口は右端の「⋯」1 つ（個数・数え方・変更・外す）。長押しでも同じ窓が開く（近道）
+          (done ? '' : '<button type="button" class="rmore" data-rmenu="'+gid+'" aria-label="'+esc(x.name)+' の操作">'+icon('more', 20, 'var(--mute)')+'</button>')+'</div></div>';
     };
     // 大枠: ベース（中はカテゴリ別）／食料・水／行動着
     const rows = TGROUPS.map(([tg, label, empty]) => {
@@ -1998,7 +2002,7 @@ function openList(lid){
       (done ? '' : '<div style="height:56px"></div>')+'</div>'+
       (done ? '' : '<button type="button" class="fab" data-addgear aria-label="ギアを追加">'+icon('plus', 26, 'var(--paper)')+'</button>');
   });
-  // 行の操作（個数・数え方・変更・外す）は長押しだけ。押すだけなら今までどおりギア詳細
+  // 行の操作（個数・数え方・変更・外す）は右端の「⋯」。長押しでも同じ窓（近道）。押すだけなら今までどおりギア詳細
   s._after = sc => { const l = listById(lid); if (l && l.status !== 'done') sc.querySelectorAll('.swipe').forEach(row => rowHold(row, () => rowMenu(s, l, row.dataset.row))); };
   s._after(s);
   s.addEventListener('click', e => onListClick(e, s, lid));
@@ -2059,7 +2063,7 @@ async function onListClick(e, s, lid){
       '<div class="gr static"><span class="gt"><b>＝ パックウェイト</b></span><span class="gv num" style="color:var(--ink)">'+wTxt(pack)+'</span></div>'+
       '<div class="gr static"><span class="gt">＋ 行動着</span><span class="gv">'+wTxt(worn)+'</span></div>'+
       '<div class="gr static"><span class="gt">＝ 全部（行動着も入れて）</span><span class="gv">'+wTxt(tot)+'</span></div></div>'+
-      '<p class="hint" style="margin-top:12px">持ち物の行を長押しすると、ベース・食料・水・行動着を切り替えられます（この山行だけ）。ギアのいつもの数え方は、ギアの「重さ・出典」で決めます。</p>' });
+      '<p class="hint" style="margin-top:12px">持ち物の行の右の ⋯ から、ベース・食料・水・行動着を切り替えられます（この山行だけ）。ギアのいつもの数え方は、ギアの「重さ・出典」で決めます。</p>' });
   }
   if (e.target.closest('[data-addph]')) {
     const r = await actionSheet([{ label:'写真を撮る', value:1 }, { label:'ライブラリから選ぶ（3 枚）', value:3 }]);
@@ -2076,6 +2080,7 @@ async function onListClick(e, s, lid){
     const i = l.photos.indexOf(id); l.photos.splice(i, 1); s._render(); renderLists();
     toast('写真を削除しました', '元に戻す', () => { l.photos.splice(i, 0, id); s._render(); renderLists(); });
   });
+  const rmn = e.target.closest('[data-rmenu]'); if (rmn) return rowMenu(s, l, rmn.dataset.rmenu);
   const o = e.target.closest('[data-open]'); if (o) return openDetail(o.dataset.open, '戻る');
   if (e.target.closest('[data-addgear]')) return openAddGear(s, l);
   if (e.target.closest('[data-done]')) return openFinish(s, l);
@@ -2157,7 +2162,7 @@ function updateListHead(s, l){
   const lg = s.querySelector('.legend');
   if (lg) lg.innerHTML = catW.slice(0, 4).map((v, i) => '<span><i style="background:'+BAR[i]+'"></i>'+v.c.label+' '+wTxt(v.w)+'</span>').join('')+(catW.length > 4 ? '<span>ほか '+(catW.length - 4)+'</span>' : '');
 }
-// 持ち物の行の長押し: この山行の中でのそのギアの扱いを、1 枚にまとめる（個数・数え方・変更・外す）。
+// 持ち物の行の「⋯」（と長押し）: この山行の中でのそのギアの扱いを、1 枚にまとめる（個数・数え方・変更・外す）。
 // ギア詳細には置かない（詳細で「外す」「変更」を出すと、持っているギアそのものを消す・変えるように見えるので）
 function rowMenu(s, l, gid){
   const x = byId(gid); if (!x || document.querySelector('.rmenu')) return;
@@ -2229,7 +2234,7 @@ function registerFound(f){
   const it = { id:'n' + (seq++), name:f.name, brand:f.ai ? '—' : B, cat:f.cat, type:f.type, cw:f.w, m:null, src:f.ai ? 'ai' : 'cat', fav:false, status:'wish', price:f.price, use:null };
   normGear(it); S.gear.push(it); return it;
 }
-// 変更: 山行の持ち物のギアを、別のギアに入れ替える画面（持ち物の行の長押し →「変更」から）。
+// 変更: 山行の持ち物のギアを、別のギアに入れ替える画面（持ち物の行の「⋯」→「変更」から）。
 // 初めは同じカテゴリの一覧（持っている／気になる／持っていないギア）。言葉を打つと、全部のカテゴリから探す。
 // 行を押すと入れ替えて山行の画面に戻る（個数と、この山行だけの数え方は引き継ぐ。元に戻せる）
 function openSwap(ts, l, oldId){
