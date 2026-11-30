@@ -346,10 +346,24 @@ input{font:inherit;color:inherit}
 #ag-chips{padding:4px 20px 0}
 #ag-chips [data-agstar]{display:inline-flex;align-items:center;justify-content:center;padding:0 11px}
 .agmore{display:flex;padding:0 20px 10px}
-/* ギア詳細の下: 山行の持ち物から開いた時の「変更」 */
-.tripbar{flex:none;display:flex;align-items:center;gap:12px;padding:10px 16px calc(10px + var(--bottom)) 20px;border-top:1px solid var(--line);background:var(--paper)}
-.tripbar .small{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tripbar .btn{min-width:104px}
+/* 持ち物の行の「⋯」と、その行だけの操作の窓 */
+.rmore{flex:none;width:36px;height:40px;margin-right:-6px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.rmore:active{background:var(--press)}
+.rmenu .rmh{display:flex;align-items:baseline;gap:10px;padding:16px 18px 10px}
+.rmenu .rmh b{flex:1;min-width:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rmenu .rmh .num{font-size:15px;color:var(--mute)}
+.rmenu .rmrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 18px;font-size:14px;color:var(--mute)}
+.rmenu .rmrow button{display:flex;width:auto;height:34px;border-top:0;font-size:13px}
+.rmenu .step button{width:38px;height:34px;align-items:center;justify-content:center}
+.rmenu .step button:disabled{opacity:.3}
+.rmenu .rmseg{display:flex;border:1px solid var(--line)}
+.rmenu .rmseg button{align-items:center;padding:0 11px;color:var(--ink)}
+.rmenu .rmseg button + button{border-left:1px solid var(--line)}
+.rmenu .rmseg button.on{background:var(--ink);color:var(--paper);font-weight:700}
+.rmenu .rmseg button.t-worn.on{background:var(--blue)}
+.rmenu .rmseg button.t-cons.on{background:var(--warn)}
+.rmenu .rmact{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px}
+.rmenu .rmact + .rmact{margin-top:0}
 /* 変更の画面 */
 .swnow{display:flex;align-items:baseline;gap:10px;padding:14px 20px 4px}
 .swnow b{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -691,6 +705,7 @@ const NEW = {
   star_on:'<path class="solid" d="M12 3.8 L14.5 9 L20.2 9.7 L16 13.6 L17.1 19.3 L12 16.5 L6.9 19.3 L8 13.6 L3.8 9.7 L9.5 9 Z"/>',
   plus:'<path d="M12 5 V19 M5 12 H19"/>',
   sort:'<path d="M5 7 H19 M5 12 H15 M5 17 H11"/>',
+  swap:'<path d="M5 8.5 H18 M14.5 5 L18 8.5 L14.5 12"/><path d="M19 15.5 H6 M9.5 12 L6 15.5 L9.5 19"/>',
   minus:'<path d="M5 12 H19"/>',
   close:'<path d="M6.5 6.5 L17.5 17.5 M17.5 6.5 L6.5 17.5"/>',
   chev:'<path d="M9.5 5.5 L16 12 L9.5 18.5"/>',
@@ -1167,12 +1182,10 @@ function onGearClick(e){
 }
 
 /* ---------- ギア詳細（2層: 最初は大事なことだけ、深い情報は一段奥） ---------- */
-// trip＝{ s, l }: 山行の持ち物の行から開いた時。計画中の山行なら、上に「変更」（別のギアに入れ替える）を出す
-function openDetail(id, backLabel, trip){
+function openDetail(id, backLabel){
   const s = push(sc => {
     const x = byId(id);
     if (!x) return nav(backLabel, '') + '<div class="scroll"><div class="empty">このギアは削除されました。</div></div>';
-    const inTrip = trip && trip.l.status !== 'done' && trip.l.items.some(it => it[0] === id);
     const [n, u] = fmtW(x.w), c = CAT[x.cat];
     const idx = STATUS.findIndex(t => t[0] === x.status);
     const ag = x.status === 'wish' ? wishAgainst(x) : null;
@@ -1200,16 +1213,11 @@ function openDetail(id, backLabel, trip){
         '<div class="btnrow"><button type="button" class="btn secondary block" data-edit>編集</button></div>'+
         reviewBlock(x, x.status !== 'wish')+
         gearPosts(x)+
-      '</div>'+
-      // 山行の持ち物から開いた時は、下にいつも「変更」（親指の届く所）
-      (inTrip ? '<div class="tripbar"><span class="small">'+esc(trip.l.name)+' の持ち物</span><button type="button" class="btn primary" data-swap>変更</button></div>' : '');
+      '</div>';
   }, backLabel);
   s._after = bindSlides;
   s._after(s);
-  s.addEventListener('click', e => {
-    if (trip && e.target.closest('[data-swap]')) return openSwap(trip.s, trip.l, id);
-    onDetailClick(e, s, id);
-  });
+  s.addEventListener('click', e => onDetailClick(e, s, id));
 }
 // 運営が選んだ代表写真（ギア名 → [投稿ID, 写真ID]）。無ければタグ付き写真の一番新しいもの
 const REP_PHOTO = { 'ホタルビ 400':['O1','ph7'], 'オネスジ 40':['P1','ph1'] };
@@ -1949,8 +1957,9 @@ function openList(lid){
         const dim = done && unused;
         return '<div class="swipe" data-row="'+gid+'"><div class="acts"><button type="button" class="mv" data-mv="'+gid+'">移動</button><button type="button" class="del" data-rm="'+gid+'">外す</button></div><div class="fg'+(dim ? ' dim' : '')+(done ? '' : ' nock')+'">'+ck+
           '<div class="rm" data-open="'+gid+'"><div class="nm">'+esc(x.name)+'</div><div class="small">'+wTxt(x.w)+(q > 1 ? ' × ' + q : '')+(x.status === 'wish' ? '<span class="wst" role="img" aria-label="気になる">'+icon('star_on', 12, 'var(--mute)')+'</span>' : '')+(done && unused ? ' ・ 使わなかった' : '')+'</div></div>'+
-          (done ? '' : '<div class="step"><button type="button" data-q="-1" data-g="'+gid+'" aria-label="減らす">'+icon('minus', 16)+'</button><span class="q">'+q+'</span><button type="button" data-q="1" data-g="'+gid+'" aria-label="増やす">'+icon('plus', 16)+'</button></div>')+
-          '<span class="lw2 num" style="font-size:15px">'+wTxt(x.w * q)+'</span></div></div>';
+          '<span class="lw2 num" style="font-size:15px">'+wTxt(x.w * q)+'</span>'+
+          // 個数・数え方・変更・外すは「⋯」の 1 枚に（行は名前と重さだけにして、すっきり見せる）
+          (done ? '' : '<button type="button" class="rmore" data-rmenu="'+gid+'" aria-label="'+esc(x.name)+' の操作">'+icon('more', 20, 'var(--mute)')+'</button>')+'</div></div>';
     };
     // 大枠: ベース（中はカテゴリ別）／食料・水／行動着
     const rows = TGROUPS.map(([tg, label, empty]) => {
@@ -2100,7 +2109,8 @@ async function onListClick(e, s, lid){
     return;
   }
   const rm = e.target.closest('[data-rm]'); if (rm) return removeFromList(s, l, rm.dataset.rm);
-  const o = e.target.closest('[data-open]'); if (o) return openDetail(o.dataset.open, '戻る', { s, l });
+  const rmn = e.target.closest('[data-rmenu]'); if (rmn) return rowMenu(s, l, rmn.dataset.rmenu);
+  const o = e.target.closest('[data-open]'); if (o) return openDetail(o.dataset.open, '戻る');
   if (e.target.closest('[data-addgear]')) return openAddGear(s, l);
   if (e.target.closest('[data-done]')) return openFinish(s, l);
   if (e.target.closest('[data-tpost]')) return openPost(l.id);
@@ -2181,6 +2191,40 @@ function updateListHead(s, l){
   const lg = s.querySelector('.legend');
   if (lg) lg.innerHTML = catW.slice(0, 4).map((v, i) => '<span><i style="background:'+BAR[i]+'"></i>'+v.c.label+' '+wTxt(v.w)+'</span>').join('')+(catW.length > 4 ? '<span>ほか '+(catW.length - 4)+'</span>' : '');
 }
+// 持ち物の行の「⋯」: この山行の中でのそのギアの扱いを、1 枚にまとめる（個数・数え方・変更・外す）。
+// ギア詳細には置かない（詳細で「外す」「変更」を出すと、持っているギアそのものを消す・変えるように見えるので）
+function rowMenu(s, l, gid){
+  const x = byId(gid); if (!x) return;
+  const cur = () => l.items.find(i => i[0] === gid);
+  const bd = el('<div class="backdrop"></div>');
+  const a = el('<div class="asheet rmenu" role="dialog" aria-label="'+esc(x.name)+'"><div class="ag"></div><div class="ag"><button type="button" data-mx aria-label="閉じる" style="display:flex;align-items:center;justify-content:center">'+icon('close', 22)+'</button></div></div>');
+  const draw = () => {
+    const it = cur(); if (!it) return;
+    const q = it[1], tg = tagIn(l, gid);
+    a.firstChild.innerHTML =
+      '<div class="rmh"><b>'+esc(x.name)+'</b><span class="num">'+wTxt(x.w * q)+'</span></div>'+
+      '<div class="rmrow"><span>個数</span><div class="step"><button type="button" data-mq="-1" aria-label="減らす"'+(q <= 1 ? ' disabled' : '')+'>'+icon('minus', 16)+'</button><span class="q">'+q+'</span><button type="button" data-mq="1" aria-label="増やす">'+icon('plus', 16)+'</button></div></div>'+
+      '<div class="rmrow"><span>数え方</span><div class="rmseg">'+TGROUPS.map(([t, label]) => '<button type="button" class="t-'+t+(t === tg ? ' on' : '')+'" data-mt="'+t+'" aria-pressed="'+(t === tg)+'">'+label+'</button>').join('')+'</div></div>'+
+      '<button type="button" class="rmact" data-ma="swap">'+icon('swap', 18)+'変更</button>'+
+      '<button type="button" class="rmact danger" data-ma="rm">'+icon('minus', 18, 'var(--red)')+'この山行から外す</button>';
+  };
+  draw();
+  app.append(bd, a); raf2(() => { bd.classList.add('on'); a.classList.add('on'); });
+  let closed = false;
+  const close = then => { if (closed) return; closed = true; bd.classList.remove('on'); a.classList.remove('on'); setTimeout(() => { bd.remove(); a.remove(); if (then) then(); }, 330); };
+  const refresh = () => { s._render(); renderLists(); draw(); };
+  bd.onclick = () => close();
+  a.addEventListener('click', e => {
+    if (e.target.closest('[data-mx]')) return close();
+    const mq = e.target.closest('[data-mq]');
+    if (mq) { const it = cur(); it[1] = Math.max(1, it[1] + Number(mq.dataset.mq)); return refresh(); }
+    const mt = e.target.closest('[data-mt]');
+    if (mt) { const t = mt.dataset.mt; l.wtag = l.wtag || {}; if (t === defaultTag(x)) delete l.wtag[gid]; else l.wtag[gid] = t; return refresh(); }
+    const ma = e.target.closest('[data-ma]');
+    if (ma && ma.dataset.ma === 'swap') return close(() => openSwap(s, l, gid));
+    if (ma && ma.dataset.ma === 'rm') return close(() => removeFromList(s, l, gid));
+  });
+}
 function removeFromList(s, l, gid){
   const row = s.querySelector('[data-row="'+gid+'"]');
   const i = l.items.findIndex(it => it[0] === gid), saved = l.items[i];
@@ -2225,7 +2269,7 @@ function registerFound(f){
   const it = { id:'n' + (seq++), name:f.name, brand:f.ai ? '—' : B, cat:f.cat, type:f.type, cw:f.w, m:null, src:f.ai ? 'ai' : 'cat', fav:false, status:'wish', price:f.price, use:null };
   normGear(it); S.gear.push(it); return it;
 }
-// 変更: 山行の持ち物のギアを、別のギアに入れ替える画面（ギア詳細の下の「変更」から）。
+// 変更: 山行の持ち物のギアを、別のギアに入れ替える画面（持ち物の行の「⋯」→「変更」から）。
 // 初めは同じカテゴリの一覧（持っている／気になる／持っていないギア）。言葉を打つと、全部のカテゴリから探す。
 // 行を押すと入れ替えて山行の画面に戻る（個数と、この山行だけの数え方は引き継ぐ。元に戻せる）
 function openSwap(ts, l, oldId){
