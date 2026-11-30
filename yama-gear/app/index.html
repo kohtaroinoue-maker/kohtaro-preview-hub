@@ -1254,7 +1254,6 @@ function openDetail(id, backLabel){
           gr('note', 'スペック・メモ', '', 'specs')+
         '</div>'+
         (x.status === 'owned' ? '<div class="group">'+gr('ai', '別の選択肢を探す', '', 'alt')+'</div>' : '')+
-        '<div class="btnrow"><button type="button" class="btn secondary block" data-edit>編集</button></div>'+
         reviewBlock(x, x.status !== 'wish')+
         gearPosts(x)+
       '</div>';
@@ -1926,6 +1925,7 @@ function packCheckCard(l){
   if (!PREF.packCheck || l.status === 'done' || !l.items.length) return '';
   const issues = packCheck(l), open = l.chkOpen !== false;
   const n = issues.length;
+  if (!n) return '';   // 足りない物が無ければ出さない（「OK」だけのカードは置かない）
   return '<div class="pchk'+(n ? ' has' : ' okc')+'">'+
     '<button type="button" class="pchk-h" data-chk>'+icon(n ? 'info' : 'check', 18, n ? 'var(--warn)' : 'var(--blue)')+'<b>持ち物チェック</b>'+
       '<span class="small">'+(n ? n + ' 件' : 'OK')+'</span>'+icon(open ? 'minus' : 'plus', 14, 'var(--faint)')+'</button>'+
@@ -1993,7 +1993,8 @@ function openList(lid){
         const x = byId(gid);
         // 行に丸は置かない（パッキングの丸も、完了した山行の「使った／使わなかった」も、一旦なし）
         return '<div class="swipe" data-row="'+gid+'"><div class="fg nock">'+
-          '<div class="rm" data-open="'+gid+'"><div class="nm">'+esc(x.name)+'</div><div class="small">'+wTxt(x.w)+(q > 1 ? ' × ' + q : '')+(x.status === 'wish' ? '<span class="wst" role="img" aria-label="気になる">'+icon('star_on', 12, 'var(--mute)')+'</span>' : '')+'</div></div>'+
+          // 名前の下の重さは 2 個以上の時だけ（1 個なら右の重さと同じなので出さない）
+          '<div class="rm" data-open="'+gid+'"><div class="nm">'+esc(x.name)+(x.status === 'wish' ? '<span class="wst" role="img" aria-label="気になる">'+icon('star_on', 12, 'var(--mute)')+'</span>' : '')+'</div>'+(q > 1 ? '<div class="small">'+wTxt(x.w)+' × '+q+'</div>' : '')+'</div>'+
           '<span class="lw2 num" style="font-size:15px">'+wTxt(x.w * q)+'</span>'+
           // 操作の入口は右端の「⋯」1 つ（個数・数え方・変更・外す）。長押しでも同じ窓が開く（近道）
           '<button type="button" class="rmore" data-rmenu="'+gid+'" aria-label="'+esc(x.name)+' の操作">'+icon('more', 20, 'var(--mute)')+'</button></div></div>';
@@ -2035,7 +2036,7 @@ function openList(lid){
             : '<div class="empty" style="padding-top:4px">まだ投稿していません。</div>')
         : '')+
       '<div class="btnrow">'+(done
-        ? (posts.length ? '' : '<button type="button" class="btn primary block" data-tpost>'+icon('pen', 16, 'var(--paper)')+'この山行を投稿する</button>')+'<button type="button" class="btn secondary block" data-copy>この持ち物で次の計画を作る</button>'
+        ? (posts.length ? '' : '<button type="button" class="btn primary block" data-tpost>'+icon('pen', 16, 'var(--paper)')+'この山行を投稿する</button>')
         : '<button type="button" class="btn primary block" data-done>山行を完了</button>')+'</div>'+
       // 持ち物を見ながらいつでも足せるように、＋ は右下に浮かせる（一番下まで送っても「山行を完了」に重ならない余白を取る）
       '<div style="height:56px"></div></div>'+
