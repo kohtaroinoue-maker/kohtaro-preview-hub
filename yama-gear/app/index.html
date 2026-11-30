@@ -514,6 +514,8 @@ input{font:inherit;color:inherit}
 .tbtn.x{width:44px;padding:0;display:flex;align-items:center;justify-content:center}
 .tbtn.ok{width:36px;height:36px;padding:0;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center;margin-right:4px}
 .tbtn.ok[disabled]{opacity:.25}
+.tbtn.pill{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 14px 0 11px;border-radius:17px;background:var(--ink);color:var(--paper);font-size:14px;margin-right:4px}
+.tbtn.pill[disabled]{opacity:.25}
 .nav .back{padding:0 10px 0 6px}
 .dialog .db button{display:flex;align-items:center;justify-content:center}
 
@@ -738,6 +740,7 @@ const NEW = {
   tab_plan:'<path class="f" d="M2.5 20 L9 9 L12.5 14 L15 11 L21.5 20 Z"/><path d="M15 11 V4 L19.2 5.6 L15 7.2"/>',
   gearset:'<path class="f" d="M18.78 9.90 L21.11 10.15 L21.11 13.85 L18.78 14.10 L18.28 15.31 L19.75 17.14 L17.14 19.75 L15.31 18.28 L14.10 18.78 L13.85 21.11 L10.15 21.11 L9.90 18.78 L8.69 18.28 L6.86 19.75 L4.25 17.14 L5.72 15.31 L5.22 14.10 L2.89 13.85 L2.89 10.15 L5.22 9.90 L5.72 8.69 L4.25 6.86 L6.86 4.25 L8.69 5.72 L9.90 5.22 L10.15 2.89 L13.85 2.89 L14.10 5.22 L15.31 5.72 L17.14 4.25 L19.75 6.86 L18.28 8.69 Z"/><circle cx="12" cy="12" r="3"/>',
   pen:'<path class="f" d="M4 20 L4.8 16 L15.5 5.3 C16.3 4.5 17.6 4.5 18.4 5.3 C19.2 6.1 19.2 7.4 18.4 8.2 L7.7 18.9 Z"/><path d="M14 7 L17 10"/>',
+  send:'<path class="f" d="M3.5 11.4 L20 4 L13 20.5 L10.8 13.2 Z"/><path d="M10.8 13.2 L20 4"/>',
   tab_list:'<path d="M4 6.5 L5.4 7.9 L7.8 5.2 M4 12.5 L5.4 13.9 L7.8 11.2"/><path d="M10.5 6.5 H20 M10.5 12.5 H20 M10.5 18.5 H20"/><circle cx="5.9" cy="18.5" r="1.3"/>',
   tab_set:'<path d="M4 7.5 H20 M4 16.5 H20"/><circle class="knob" cx="9" cy="7.5" r="2.3"/><circle class="knob" cx="15" cy="16.5" r="2.3"/>'
 };
@@ -939,12 +942,13 @@ function actionSheet(opts){
   });
 }
 
-// シートの右のボタン: 決める系は ✓、内容がはっきりしているものは英語
+// シートの右のボタン: 決める系は ✓。送る・足す系は、黒い丸みのボタンに印と日本語（英語の「Post」だけでは何のボタンか分かりにくかった）
 const RIGHT_ICON = { '保存':1, '決定':1, '完了':1, '作成':1 };
-const RIGHT_EN = { '投稿':'Post', '送信':'Send', '追加':'Add' };
+const RIGHT_PILL = { '投稿':'send', '送信':'send', '追加':'plus' };
+const pillHtml = (label, ic) => icon(ic, 16, 'var(--paper)') + '<span>' + label + '</span>';
 function openSheet({ title, left, right, body, tall, onMount }){
   const bd = el('<div class="backdrop"></div>');
-  const sh = el('<div class="sheet'+(tall?' tall':'')+'" role="dialog"><div class="grab"></div><div class="shead"><button type="button" class="tbtn x" data-x aria-label="閉じる">'+icon('close', 22)+'</button><b'+(title.length > 10 ? ' style="font-size:14.5px"' : '')+'>'+title+'</b>'+(right ? '<button type="button" class="tbtn strong'+(RIGHT_ICON[right] ? ' ok' : '')+'" data-r aria-label="'+right+'">'+(RIGHT_ICON[right] ? icon('check', 20, 'var(--paper)') : (RIGHT_EN[right] || right))+'</button>' : '<span></span>')+'</div><div class="sbody">'+body+'</div></div>');
+  const sh = el('<div class="sheet'+(tall?' tall':'')+'" role="dialog"><div class="grab"></div><div class="shead"><button type="button" class="tbtn x" data-x aria-label="閉じる">'+icon('close', 22)+'</button><b'+(title.length > 10 ? ' style="font-size:14.5px"' : '')+'>'+title+'</b>'+(right ? '<button type="button" class="tbtn strong'+(RIGHT_ICON[right] ? ' ok' : RIGHT_PILL[right] ? ' pill' : '')+'" data-r aria-label="'+right+'">'+(RIGHT_ICON[right] ? icon('check', 20, 'var(--paper)') : RIGHT_PILL[right] ? pillHtml(right, RIGHT_PILL[right]) : right)+'</button>' : '<span></span>')+'</div><div class="sbody">'+body+'</div></div>');
   app.append(bd, sh);
   raf2(() => { bd.classList.add('on'); sh.classList.add('on'); if (tall) stackEl.classList.add('recede'); });
   let closed = false;
@@ -2312,7 +2316,7 @@ function openAddGear(s, l){
       '<div class="chips" id="ag-chips"></div><div id="ag-list"></div>',
     onMount:(sh, close) => {
       const b = sh.querySelector('[data-r]'), list = sh.querySelector('#ag-list'), chips = sh.querySelector('#ag-chips'), qi = sh.querySelector('#ag-q'), body = sh.querySelector('.sbody');
-      const sync = () => { if (!b) return; b.disabled = !sel.size; b.textContent = sel.size ? 'Add ' + sel.size : 'Add'; };
+      const sync = () => { if (!b) return; b.disabled = !sel.size; b.innerHTML = pillHtml(sel.size ? '追加 ' + sel.size : '追加', 'plus'); };
       const register = registerFound;
       const paintRow = id => { const r = list.querySelector('[data-sel="'+id+'"]'), x = itemsOf(seg).find(v => v.id === id); if (r && x) r.outerHTML = row(x); };
       const chooseDest = async id => {
@@ -2613,7 +2617,7 @@ function openPost(pre, after, opt){
       sync(); ta.addEventListener('input', sync);
       if (!fin) setTimeout(() => ta.focus(), 450);
       // 投稿しない時は、右上は ✓（完了）
-      const setRight = () => { if (posting) { b.classList.remove('ok'); b.textContent = 'Post'; b.setAttribute('aria-label', '投稿'); } else { b.classList.add('ok'); b.innerHTML = icon('check', 20, 'var(--paper)'); b.setAttribute('aria-label', '完了'); } };
+      const setRight = () => { if (posting) { b.classList.remove('ok'); b.classList.add('pill'); b.innerHTML = pillHtml('投稿', 'send'); b.setAttribute('aria-label', '投稿'); } else { b.classList.remove('pill'); b.classList.add('ok'); b.innerHTML = icon('check', 20, 'var(--paper)'); b.setAttribute('aria-label', '完了'); } };
       // 写真は投稿の窓では足さない。山行に入れてある写真から、載せる物だけ選ぶ（初めは 1 枚も選ばない。載せたくない写真が勝手に出ないように）
       let ptags = {}, chosen = new Set();
       function drawPh(){
