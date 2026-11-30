@@ -312,6 +312,13 @@ input{font:inherit;color:inherit}
 .ptile .more{position:absolute;inset:0;background:rgba(20,20,20,.45);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
 .pstrip{display:flex;gap:8px;overflow-x:auto;padding:4px 20px 6px;scrollbar-width:none}
 .pstrip::-webkit-scrollbar{display:none}
+/* 投稿の窓: 山行の写真から、載せる物を選ぶ */
+.ppick{position:relative;flex:none}
+.ppick .ptile{opacity:.5;transition:opacity .15s,transform .12s}
+.ppick.on .ptile{opacity:1;box-shadow:inset 0 0 0 2px var(--ink)}
+.ppick .pchk{position:absolute;top:5px;right:5px;width:21px;height:21px;border-radius:50%;border:1.5px solid #fff;background:rgba(20,20,20,.38);box-shadow:0 0 0 1px rgba(20,20,20,.15);display:flex;align-items:center;justify-content:center;pointer-events:none}
+.ppick.on .pchk{background:var(--ink);border-color:var(--ink)}
+.ppick .ptag{position:absolute;left:4px;bottom:4px;display:flex;align-items:center;gap:2px;min-height:20px;background:rgba(20,20,20,.65);color:#fff;font-size:10.5px;padding:1px 6px;border-radius:8px}
 .pgrid{display:grid;gap:4px;margin:10px 0 4px}
 .pgrid .ptile{width:100%;aspect-ratio:1}
 .pgrid.n1{grid-template-columns:1fr}.pgrid.n1 .ptile{aspect-ratio:16/9}
@@ -2607,26 +2614,31 @@ function openPost(pre, after, opt){
       if (!fin) setTimeout(() => ta.focus(), 450);
       // 投稿しない時は、右上は ✓（完了）
       const setRight = () => { if (posting) { b.classList.remove('ok'); b.textContent = 'Post'; b.setAttribute('aria-label', '投稿'); } else { b.classList.add('ok'); b.innerHTML = icon('check', 20, 'var(--paper)'); b.setAttribute('aria-label', '完了'); } };
-      let ptags = {};
-      function drawPh(added){
-        const l = listById(pick), fromTrip = l && (l.photos || []).length;
-        sh.querySelector('#p-phl').textContent = '写真 ' + photos.length + ' 枚' + (photos.length ? '（押すと、写っているギアをタグ付けできます）' : '');
-        sh.querySelector('#p-ph').innerHTML = '<button type="button" class="ptile add" data-addph>'+icon('camera', 24)+'</button>' + photos.map(id => phTile(id, 64, 0, (ptags[id] || []).length)).join('');
-        if (added) { const t = sh.querySelectorAll('#p-ph .ptile[data-ph]'); const last = t[t.length - 1]; if (last) last.classList.add('pop'); }
+      // 写真は投稿の窓では足さない。山行に入れてある写真から、載せる物だけ選ぶ（初めは 1 枚も選ばない。載せたくない写真が勝手に出ないように）
+      let ptags = {}, chosen = new Set();
+      function drawPh(){
+        const l = listById(pick), all = l ? (l.photos || []) : [];
+        photos = all.slice();
+        sh.querySelector('#p-phl').textContent = all.length ? '載せる写真 ' + chosen.size + ' / ' + all.length : '写真';
+        sh.querySelector('#p-ph').innerHTML = all.length
+          ? all.map(id => { const on = chosen.has(id), n = (ptags[id] || []).length;
+              return '<div class="ppick'+(on ? ' on' : '')+'"><button type="button" class="ptile" data-pp="'+id+'" aria-pressed="'+on+'" aria-label="この写真を載せる" style="background:'+phTint(id)+';width:76px;height:76px">'+icon('image', 27, '#7C93BC')+'</button>'+
+                '<span class="pchk">'+(on ? icon('check', 13, 'var(--paper)') : '')+'</span>'+
+                // 載せる写真だけ、写っているギアのタグを付けられる
+                (on ? '<button type="button" class="ptag" data-ptag="'+id+'" aria-label="写っているギア">'+icon('type', 11, '#fff')+(n ? n : '')+'</button>' : '')+'</div>'; }).join('')
+          : '<p class="hint" style="padding:0">写真は山行の画面で入れます</p>';
       }
-      photos = pick && listById(pick) ? (listById(pick).photos || []).slice() : []; drawPh();
+      drawPh();
       function openTagSheet(id){
         const l = listById(pick), names = l ? l.items.map(it => byId(it[0])).filter(Boolean).map(x => x.name) : [];
         const sel = new Set(ptags[id] || []);
         openSheet({ title:'写っているギア', right:'決定',
           body:'<div style="height:6px"></div><div class="group" style="margin-top:0">'+
-            names.map(nm => '<div class="gr" data-tg="'+esc(nm)+'"><span class="chk'+(sel.has(nm) ? ' on' : '')+'">'+(sel.has(nm) ? icon('check', 16, 'var(--paper)') : '')+'</span><span class="gt">'+esc(nm)+'</span></div>').join('')+'</div>'+
-            '<div class="btnrow"><button type="button" class="btn secondary block danger" data-rmph>この写真を投稿から外す</button></div>',
+            names.map(nm => '<div class="gr" data-tg="'+esc(nm)+'"><span class="chk'+(sel.has(nm) ? ' on' : '')+'">'+(sel.has(nm) ? icon('check', 16, 'var(--paper)') : '')+'</span><span class="gt">'+esc(nm)+'</span></div>').join('')+'</div>',
           onMount:(t, close2) => {
             t.addEventListener('click', e => {
               const r = e.target.closest('[data-tg]');
               if (r) { const nm = r.dataset.tg; sel.has(nm) ? sel.delete(nm) : sel.add(nm); const ck = r.querySelector('.chk'); ck.classList.toggle('on', sel.has(nm)); ck.innerHTML = sel.has(nm) ? icon('check', 16, 'var(--paper)') : ''; }
-              if (e.target.closest('[data-rmph]')) { photos = photos.filter(x => x !== id); delete ptags[id]; close2(); drawPh(); }
             });
             t.querySelector('[data-r]').onclick = () => { ptags[id] = [...sel]; close2(); drawPh(); };
           } });
@@ -2642,15 +2654,16 @@ function openPost(pre, after, opt){
           return setRight();
         }
         const c = e.target.closest('[data-pl]'); if (c) { pick = c.dataset.pl; sh.querySelectorAll('[data-pl]').forEach(x => x.classList.toggle('on', x === c)); }
-        if (c) { photos = (listById(pick).photos || []).slice(); ptags = {}; drawPh(); }
-        if (e.target.closest('[data-addph]')) { photos.push(newPhoto()); drawPh(true); }
-        const pt = e.target.closest('.ptile[data-ph]'); if (pt) openTagSheet(pt.dataset.ph);
+        if (c) { chosen = new Set(); ptags = {}; drawPh(); }
+        const pg = e.target.closest('[data-ptag]'); if (pg) return openTagSheet(pg.dataset.ptag);
+        const pp = e.target.closest('[data-pp]');
+        if (pp) { const id = pp.dataset.pp; chosen.has(id) ? chosen.delete(id) : chosen.add(id); drawPh(); const t = sh.querySelector('[data-pp="'+id+'"]'); if (t && chosen.has(id)) t.classList.add('pop'); }
       });
       b.onclick = () => {
         if (fin) recordDone(fin);
         if (fin && !posting) { close(); refreshAll(); toast('山行を記録しました'); if (after) setTimeout(after, 700); return; }
         const l = listById(pick);
-        const po = { id:'P' + (seq++), author:'me', trip:l ? l.id : null, list:l ? l.name : '山行', date:'2026-11-25', text:ta.value.trim(), wKind:l ? wKind(tripW(l)) : null, photos:photos.slice(), ptags:Object.fromEntries(Object.entries(ptags).filter(([k, v]) => photos.includes(k) && v.length)), w:l ? tripW(l).pack : 0, likes:0, liked:false, gear:l ? l.items.map(i => i[0]) : [] };
+        const po = { id:'P' + (seq++), author:'me', trip:l ? l.id : null, list:l ? l.name : '山行', date:'2026-11-25', text:ta.value.trim(), wKind:l ? wKind(tripW(l)) : null, photos:photos.filter(id => chosen.has(id)), ptags:Object.fromEntries(Object.entries(ptags).filter(([k, v]) => chosen.has(k) && v.length)), w:l ? tripW(l).pack : 0, likes:0, liked:false, gear:l ? l.items.map(i => i[0]) : [] };
         S.posts.unshift(po); close(); refreshAll();
         setTimeout(() => { const a = document.querySelector('#posts [data-post-id="'+po.id+'"]'); if (a) { a.scrollIntoView({ block:'center', behavior:'smooth' }); a.classList.add('flash'); } toast('投稿しました'); if (after) after(); }, 380);
       };
