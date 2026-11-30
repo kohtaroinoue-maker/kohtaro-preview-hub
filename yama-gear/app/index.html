@@ -833,7 +833,7 @@ let seq = 100;
 const byId = id => S.gear.find(x => x.id === id);
 const listById = id => S.lists.find(x => x.id === id);
 // 設定（好みが分かれて、毎回変えるのが面倒な物だけ）。並び順のように使うたびに変える物は、設定にせず前回の物を覚える
-const PREF_DEFAULT = { unit:'metric', finishPost:true, photosAll:false, packCheck:true, coldAlert:true, catTag:{} };
+const PREF_DEFAULT = { unit:'metric', photosAll:false, packCheck:true, coldAlert:true, catTag:{} };
 let PREF = JSON.parse(JSON.stringify(PREF_DEFAULT));
 // 重さの出し方: g・kg（1 kg から kg）／oz・lb（1 lb から lb）。中では g を正にして持ち、丸めるのは見せる時だけ
 const OZ_G = 28.349523125, LB_G = 453.59237;
@@ -979,7 +979,7 @@ function actionSheet(opts){
 const RIGHT_ICON = { '保存':1, '決定':1, '完了':1, '作成':1 };
 const RIGHT_PILL = { '投稿':'send', '送信':'send', '追加':'plus' };
 const pillHtml = (label, ic) => icon(ic, 16, 'var(--paper)') + '<span>' + label + '</span>';
-function openSheet({ title, left, right, body, tall, onMount }){
+function openSheet({ title, left, right, body, tall, onMount, onClose }){
   const bd = el('<div class="backdrop"></div>');
   const sh = el('<div class="sheet'+(tall?' tall':'')+'" role="dialog"><div class="grab"></div><div class="shead"><button type="button" class="tbtn x" data-x aria-label="閉じる">'+icon('close', 22)+'</button><b'+(title.length > 10 ? ' style="font-size:14.5px"' : '')+'>'+title+'</b>'+(right ? '<button type="button" class="tbtn strong'+(RIGHT_ICON[right] ? ' ok' : RIGHT_PILL[right] ? ' pill' : '')+'" data-r aria-label="'+right+'">'+(RIGHT_ICON[right] ? icon('check', 20, 'var(--paper)') : RIGHT_PILL[right] ? pillHtml(right, RIGHT_PILL[right]) : right)+'</button>' : '<span></span>')+'</div><div class="sbody">'+body+'</div></div>');
   app.append(bd, sh);
@@ -990,13 +990,15 @@ function openSheet({ title, left, right, body, tall, onMount }){
     sh.style.transform = ''; sh.classList.remove('on'); bd.classList.remove('on'); if (tall) stackEl.classList.remove('recede');
     setTimeout(() => { sh.remove(); bd.remove(); }, 420);
   }
-  sh.querySelector('[data-x]').onclick = close; bd.onclick = close;
+  // 人が閉じた時（✕・外側を押す・下に引く）だけ onClose。保存などで閉じる時は呼ばない
+  const userClose = () => { if (closed) return; close(); if (onClose) onClose(); };
+  sh.querySelector('[data-x]').onclick = userClose; bd.onclick = userClose;
   // 下に引っぱって閉じる
   const head = sh.querySelector('.shead'); let y0 = null, dy = 0;
   const startDrag = e => { if (e.target.closest('button')) return; y0 = e.clientY; dy = 0; sh.style.transition = 'none'; head.setPointerCapture(e.pointerId); };
   head.addEventListener('pointerdown', startDrag);
   head.addEventListener('pointermove', e => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); sh.style.transform = 'translateY('+dy+'px)'; });
-  const end = () => { if (y0 === null) return; y0 = null; sh.style.transition = ''; if (dy > 110) close(); else sh.style.transform = ''; };
+  const end = () => { if (y0 === null) return; y0 = null; sh.style.transition = ''; if (dy > 110) userClose(); else sh.style.transform = ''; };
   head.addEventListener('pointerup', end); head.addEventListener('pointercancel', end);
   if (onMount) onMount(sh, close);
   return { sh, close };
@@ -1770,10 +1772,13 @@ const listCons = l => sumBy(l, t => t === 'cons');   // 食料・水（消耗品
 const effBase = l => l.baseM != null ? l.baseM : listBase(l);
 const measCount = l => l.items.filter(([gid]) => isMeas(byId(gid))).length;
 // 山行の重さ。完了した山行は、完了した時の値（実測ベース）を記録として使う
+const recKey = l => JSON.stringify([l.items, l.wtag || {}, l.baseM == null ? null : l.baseM]);
 function tripW(l){
-  if (l.status === 'done' && l.rec) return l.rec;
+  if (l.status === 'done' && l.rec && l.recKey === recKey(l)) return l.rec;
   const base = effBase(l), cons = listCons(l);
-  return { base, gearBase:listBase(l), cons, pack:base + cons, worn:listWorn(l), mc:measCount(l), n:l.items.filter(([gid]) => byId(gid)).length, whole:l.baseM != null };
+  const r = { base, gearBase:listBase(l), cons, pack:base + cons, worn:listWorn(l), mc:measCount(l), n:l.items.filter(([gid]) => byId(gid)).length, whole:l.baseM != null };
+  if (l.status === 'done' && l.rec) { l.rec = r; l.recKey = recKey(l); }   // 完了した後に持ち物を直したら、記録も直す
+  return r;
 }
 const wKind = w => w.whole || w.mc === w.n ? '実測' : '一部カタログ値';
 const TODAY = new Date('2026-11-25T00:00:00');
@@ -1991,7 +1996,7 @@ function openList(lid){
           '<div class="rm" data-open="'+gid+'"><div class="nm">'+esc(x.name)+'</div><div class="small">'+wTxt(x.w)+(q > 1 ? ' × ' + q : '')+(x.status === 'wish' ? '<span class="wst" role="img" aria-label="気になる">'+icon('star_on', 12, 'var(--mute)')+'</span>' : '')+'</div></div>'+
           '<span class="lw2 num" style="font-size:15px">'+wTxt(x.w * q)+'</span>'+
           // 操作の入口は右端の「⋯」1 つ（個数・数え方・変更・外す）。長押しでも同じ窓が開く（近道）
-          (done ? '' : '<button type="button" class="rmore" data-rmenu="'+gid+'" aria-label="'+esc(x.name)+' の操作">'+icon('more', 20, 'var(--mute)')+'</button>')+'</div></div>';
+          '<button type="button" class="rmore" data-rmenu="'+gid+'" aria-label="'+esc(x.name)+' の操作">'+icon('more', 20, 'var(--mute)')+'</button></div></div>';
     };
     // 大枠: ベース（中はカテゴリ別）／食料・水／行動着
     const rows = TGROUPS.map(([tg, label, empty]) => {
@@ -2033,11 +2038,12 @@ function openList(lid){
         ? (posts.length ? '' : '<button type="button" class="btn primary block" data-tpost>'+icon('pen', 16, 'var(--paper)')+'この山行を投稿する</button>')+'<button type="button" class="btn secondary block" data-copy>この持ち物で次の計画を作る</button>'
         : '<button type="button" class="btn primary block" data-done>山行を完了</button>')+'</div>'+
       // 持ち物を見ながらいつでも足せるように、＋ は右下に浮かせる（一番下まで送っても「山行を完了」に重ならない余白を取る）
-      (done ? '' : '<div style="height:56px"></div>')+'</div>'+
-      (done ? '' : '<button type="button" class="fab" data-addgear aria-label="ギアを追加">'+icon('plus', 26, 'var(--paper)')+'</button>');
+      '<div style="height:56px"></div></div>'+
+      // 完了した山行も、持ち物を直せる（投稿済みなら一度だけ注意）
+      '<button type="button" class="fab" data-addgear aria-label="ギアを追加">'+icon('plus', 26, 'var(--paper)')+'</button>';
   });
   // 行の操作（個数・数え方・変更・外す）は右端の「⋯」。長押しでも同じ窓（近道）。押すだけなら今までどおりギア詳細
-  s._after = sc => { const l = listById(lid); if (l && l.status !== 'done') sc.querySelectorAll('.swipe').forEach(row => rowHold(row, () => rowMenu(s, l, row.dataset.row))); };
+  s._after = sc => { const l = listById(lid); if (l) sc.querySelectorAll('.swipe').forEach(row => rowHold(row, async () => { if (await postedOk(s, l)) rowMenu(s, l, row.dataset.row); })); };
   s._after(s);
   s.addEventListener('click', e => onListClick(e, s, lid));
 }
@@ -2106,9 +2112,9 @@ async function onListClick(e, s, lid){
     const i = l.photos.indexOf(id); l.photos.splice(i, 1); s._render(); renderLists();
     toast('写真を削除しました', '元に戻す', () => { l.photos.splice(i, 0, id); s._render(); renderLists(); });
   });
-  const rmn = e.target.closest('[data-rmenu]'); if (rmn) return rowMenu(s, l, rmn.dataset.rmenu);
+  const rmn = e.target.closest('[data-rmenu]'); if (rmn) { if (await postedOk(s, l)) rowMenu(s, l, rmn.dataset.rmenu); return; }
   const o = e.target.closest('[data-open]'); if (o) return openDetail(o.dataset.open, '戻る');
-  if (e.target.closest('[data-addgear]')) return openAddGear(s, l);
+  if (e.target.closest('[data-addgear]')) { if (await postedOk(s, l)) openAddGear(s, l); return; }
   if (e.target.closest('[data-done]')) return openFinish(s, l);
   if (e.target.closest('[data-tpost]')) return openPost(l.id);
   if (e.target.closest('[data-copy]')) return copyTrip(l);
@@ -2150,9 +2156,19 @@ function openBaseMeasure(l, after){
 function openFinish(s, l){ openPost(l.id, askRateOnce, { finish:true }); }
 // 完了の記録（完了した時の重さ・日付・ギアの持っていった回数）
 function recordDone(l){
-  l.rec = tripW(l);   // 完了した時の重さを記録（実測を優先、無いギアはカタログ値）
+  const keep = { status:l.status, date:l.date, rec:l.rec, recKey:l.recKey };
+  l.rec = tripW(l); l.recKey = recKey(l);   // 完了した時の重さを記録（実測を優先、無いギアはカタログ値）
   l.status = 'done'; if (daysLeft(l.date) > 0) l.date = '2026-11-25';
-  l.items.forEach(([gid]) => { const x = byId(gid); if (!x) return; x.use = x.use || [0, 0]; x.use[0]++; x.use[1]++; });
+  const used = l.items.map(([gid]) => byId(gid)).filter(Boolean);
+  used.forEach(x => { x.use = x.use || [0, 0]; x.use[0]++; x.use[1]++; });
+  return () => { Object.assign(l, keep); used.forEach(x => { x.use[0]--; x.use[1]--; }); };   // 元に戻す
+}
+// 投稿済みの山行を直す時は、一度だけ注意を出す（投稿の中身は、投稿した時のまま）
+async function postedOk(s, l){
+  if (l.status !== 'done' || !tripPosts(l).length || s._postedOk) return true;
+  const ok = await dialog('投稿済みの山行です', '持ち物を直しても、投稿の中身は投稿した時のままです。', [{ label:icon('close', 20, 'var(--ink)'), value:false }, { label:'直す', value:true, bold:true }]);
+  if (ok) s._postedOk = true;
+  return ok;
 }
 
 function updateListHead(s, l){
@@ -2624,18 +2640,17 @@ $('#tp-home').addEventListener('click', e => {
   if (e.target.closest('[data-post]')) return openPost();
   postClick(e, 'Home');
 });
-// opt.finish: 山行を完了から。完了と投稿を 1 枚で（上で 投稿する／投稿しない を選ぶ）
+// opt.finish: 山行を完了から。右上の「投稿」＝完了して投稿、✕（閉じる）＝投稿しないで完了（元に戻せる）
 function openPost(pre, after, opt){
   opt = opt || {};
   const fin = opt.finish ? listById(pre) : null;
-  let posting = fin ? PREF.finishPost : true;
   const doneTrips = S.lists.filter(l => l.status === 'done').sort((a, b) => b.date.localeCompare(a.date));
   let pick = pre || (doneTrips[0] || {}).id, photos = [];
   const finW = fin ? tripW(fin) : null;
   openSheet({ title:fin ? '山行を完了' : '投稿', right:'投稿', tall:true,
     body:(fin
-        ? '<div class="dhead" style="padding-top:2px;padding-bottom:0"><div class="label">おつかれさまでした</div><h2 style="font-family:var(--serif);font-weight:900;font-size:22px;margin:4px 0 0">'+esc(fin.name)+'</h2></div>'+
-          '<div class="segc" id="p-seg"><i class="thumb" style="width:50%"></i><button type="button" class="on" data-ps="1">投稿する</button><button type="button" data-ps="0">投稿しない</button></div>'
+        ? '<div class="dhead" style="padding-top:2px;padding-bottom:0"><div class="label">おつかれさまでした</div><h2 style="font-family:var(--serif);font-weight:900;font-size:22px;margin:4px 0 0">'+esc(fin.name)+'</h2>'+
+          '<p class="small" style="margin:6px 0 0">閉じると、投稿せずに記録だけ残ります</p></div>'
         : '<div class="field" style="margin-bottom:6px"><span>どの山行？</span></div><div class="catpick">'+
           doneTrips.map(l => '<button type="button" class="chip'+(l.id === pick ? ' on' : '')+'" data-pl="'+l.id+'">'+esc(l.name)+'</button>').join('')+'</div>')+
       '<div id="p-post">'+
@@ -2643,24 +2658,18 @@ function openPost(pre, after, opt){
       (fin ? '<div class="group" style="margin:12px 0 18px"><div class="gr static"><span class="gi">'+icon('backpack', 22)+'</span><span class="gt">持っていったギア<small>'+fin.items.length+' 点 ・ 背負った重さ '+wTxt(finW.pack)+'</small></span><span class="gv">一緒に載る</span></div></div>' : '')+
       '<label class="field"><span>ひとこと（なくても大丈夫）</span><textarea id="p-text" rows="'+(fin ? 3 : 5)+'" placeholder="例: 朝は冷えた。行動食は半分余った。"></textarea></label>'+
       '<div class="field" style="margin-bottom:6px"><span id="p-phl">写真</span></div><div class="pstrip" id="p-ph"></div>'+
-      '</div>'+
-      (fin ? '<p class="hint" id="p-later" style="display:none;padding-top:16px">記録だけ残します。あとで山行の画面から投稿できます。</p>' : ''),
+      '</div>',
+    onClose:fin ? () => {
+      const undo = recordDone(fin); refreshAll();
+      toast('山行を記録しました', '元に戻す', () => { undo(); refreshAll(); });
+      if (after) setTimeout(() => { if (fin.status === 'done') after(); }, 4600);
+    } : null,
     onMount:(sh, close) => {
       const ta = sh.querySelector('#p-text'), b = sh.querySelector('[data-r]');
       // 山行を選んでいれば、ギアのリストと重さが中身になるので、ひとことは無くても投稿できる
       const sync = () => b.disabled = !(fin || listById(pick) || ta.value.trim());
       sync(); ta.addEventListener('input', sync);
       if (!fin) setTimeout(() => ta.focus(), 450);
-      // 投稿しない時は、右上は ✓（完了）
-      const applySeg = () => {
-        sh.querySelector('#p-seg .thumb').style.transform = 'translateX(' + (posting ? 0 : 100) + '%)';
-        sh.querySelectorAll('[data-ps]').forEach(x => x.classList.toggle('on', (x.dataset.ps === '1') === posting));
-        sh.querySelector('#p-post').style.display = posting ? '' : 'none';
-        sh.querySelector('#p-later').style.display = posting ? 'none' : '';
-        setRight();
-      };
-      const setRight = () => { if (posting) { b.classList.remove('ok'); b.classList.add('pill'); b.innerHTML = pillHtml('投稿', 'send'); b.setAttribute('aria-label', '投稿'); } else { b.classList.remove('pill'); b.classList.add('ok'); b.innerHTML = icon('check', 20, 'var(--paper)'); b.setAttribute('aria-label', '完了'); } };
-      if (fin) applySeg();
       // 写真は投稿の窓では足さない。山行に入れてある写真から、載せる物だけ選ぶ（初めは 1 枚も選ばない。載せたくない写真が勝手に出ないように）
       let ptags = {}, chosen = null;
       function drawPh(){
@@ -2692,8 +2701,6 @@ function openPost(pre, after, opt){
           } });
       }
       sh.addEventListener('click', e => {
-        const ps = e.target.closest('[data-ps]');
-        if (ps) { posting = ps.dataset.ps === '1'; return applySeg(); }
         const c = e.target.closest('[data-pl]'); if (c) { pick = c.dataset.pl; sh.querySelectorAll('[data-pl]').forEach(x => x.classList.toggle('on', x === c)); }
         if (c) { chosen = null; ptags = {}; drawPh(); }
         const pg = e.target.closest('[data-ptag]'); if (pg) return openTagSheet(pg.dataset.ptag);
@@ -2702,7 +2709,6 @@ function openPost(pre, after, opt){
       });
       b.onclick = () => {
         if (fin) recordDone(fin);
-        if (fin && !posting) { close(); refreshAll(); toast('山行を記録しました'); if (after) setTimeout(after, 700); return; }
         const l = listById(pick);
         const po = { id:'P' + (seq++), author:'me', trip:l ? l.id : null, list:l ? l.name : '山行', date:'2026-11-25', text:ta.value.trim(), wKind:l ? wKind(tripW(l)) : null, photos:photos.filter(id => chosen.has(id)), ptags:Object.fromEntries(Object.entries(ptags).filter(([k, v]) => chosen.has(k) && v.length)), w:l ? tripW(l).pack : 0, likes:0, liked:false, gear:l ? l.items.map(i => i[0]) : [] };
         S.posts.unshift(po); close(); refreshAll();
@@ -2716,14 +2722,13 @@ function openSettings(){
   // 選ぶ項目: [値, 行に出す短い言葉, 選ぶ時の言葉]
   const OPTS = {
     unit:[['metric', 'g・kg', 'g・kg'], ['imperial', 'oz・lb', 'oz・lb']],
-    finishPost:[[true, '投稿する', '「投稿する」を先に選んでおく'], [false, '投稿しない', '「投稿しない」を先に選んでおく']],
     photosAll:[[false, '選ばない', '初めは 1 枚も選ばない'], [true, '全部', '初めは全部選んでおく']]
   };
   const pick = (k, ic, title) => '<div class="gr" data-pref="'+k+'"><span class="gi">'+icon(ic, 22)+'</span><span class="gt">'+title+'</span><span class="gv">'+OPTS[k].find(v => v[0] === PREF[k])[1]+'</span>'+icon('chev', 16, 'var(--faint)')+'</div>';
   const sw = (k, ic, title, sub) => '<div class="gr" data-tog="'+k+'" role="switch" aria-checked="'+!!PREF[k]+'"><span class="gi">'+icon(ic, 22)+'</span><span class="gt">'+title+'<small>'+sub+'</small></span><span class="tgl'+(PREF[k] ? ' on' : '')+'"></span></div>';
   const s = push(() => nav('プロフィール', '設定') + '<div class="scroll"><div class="dhead"><div class="label">SETTINGS</div><h2 style="font-family:var(--serif);font-weight:900;font-size:24px;margin:4px 0 0">設定</h2></div>'+
     '<div class="ghead"><b>表示</b><span class="label">DISPLAY</span></div><div class="group" style="margin-top:0">'+pick('unit', 'weight', '重さの単位')+'</div>'+
-    '<div class="ghead"><b>投稿</b><span class="label">POST</span></div><div class="group" style="margin-top:0">'+pick('finishPost', 'mountain', '山行を完了した時')+pick('photosAll', 'image', '投稿の写真')+'</div>'+
+    '<div class="ghead"><b>投稿</b><span class="label">POST</span></div><div class="group" style="margin-top:0">'+pick('photosAll', 'image', '投稿の写真')+'</div>'+
     '<div class="ghead"><b>知らせ</b><span class="label">ALERTS</span></div><div class="group" style="margin-top:0">'+
       sw('packCheck', 'check', '持ち物チェック', '足りない物を山行の画面で知らせる')+sw('coldAlert', 'temp', '寒さの知らせ', '寝袋と想定最低気温を比べる')+'</div>'+
     '<div class="ghead"><b>データ</b><span class="label">DATA</span></div>'+
