@@ -855,7 +855,7 @@ function toast(msg, action, onAction){
   document.querySelectorAll('.toast').forEach(t => t.remove());
   const t = el('<div class="toast" role="status"><span>'+esc(msg)+'</span>'+(action ? '<button type="button">'+action+'</button>' : '')+'</div>');
   if (stack.length > 1) t.classList.add(stack[stack.length - 1].querySelector('.fab') ? 'overfab' : 'low'); // 右下の ＋ に重ねない
-  else if (curTab === 'home') t.classList.add('high'); // 右下の投稿ボタンに重ねない
+  else if (document.querySelector('#tp-' + curTab + ' .fab')) t.classList.add('high'); // 右下の浮いたボタンに重ねない
   app.appendChild(t);
   raf2(() => t.classList.add('on'));
   if (action) t.querySelector('button').onclick = () => { onAction(); hide(); };
@@ -1634,12 +1634,12 @@ function renderLists(){
       '<div class="hrow"><div><div class="small">ベースウェイト</div><span class="num" style="font-size:34px">'+n+'</span><span class="small"> '+u+'</span><div class="small">食料・水 '+wTxt(nw.cons)+'（パックウェイト '+wTxt(nw.pack)+'）・ '+listCount(next)+' 点</div></div>'+
       '<div class="hp"><div class="small">パッキング '+pc+' / '+all+'</div><div class="pbar"><i style="width:'+(all ? pc / all * 100 : 0)+'%"></i></div></div></div></div>';
   }
-  p.innerHTML = '<div class="scroll"><header class="bighead">'+CONTOUR+'<div class="titleRow"><div><div class="label">山行計画</div><h1 class="title">Trip</h1></div>'+
-    '<button type="button" class="btn primary" data-newlist>'+icon('plus', 16, 'var(--paper)')+'計画する</button></div></header>'+
-    (hero || '<div class="empty">次の山行の計画はまだありません。「計画する」から作りましょう。</div>')+
+  p.innerHTML = '<div class="scroll"><header class="bighead">'+CONTOUR+'<div class="titleRow"><div><div class="label">山行計画</div><h1 class="title">Trip</h1></div></div></header>'+
+    (hero || '<div class="empty">次の山行の計画はまだありません。右下の ＋ から作りましょう。</div>')+
     (plans.length > 1 ? '<div class="ghead"><b>これから</b><span class="label">UPCOMING</span></div><div class="group" style="margin-top:0">'+plans.slice(1).map(tripCard).join('')+'</div>' : '')+
     (done.length ? '<div class="ghead"><b>行った山行</b><span class="label">DONE</span><span class="small" style="margin-left:auto">'+done.length+' 回</span></div><div class="group" style="margin-top:0">'+done.map(tripCard).join('')+'</div>' : '')+
-    '<div style="height:100px"></div></div>';
+    '<div style="height:100px"></div></div>'+
+    '<button type="button" class="fab" data-newlist aria-label="新しい計画">'+icon('plus', 26, 'var(--paper)')+'</button>';
   p.querySelector('.scroll').scrollTop = top;
 }
 $('#tp-plan').addEventListener('click', e => {
