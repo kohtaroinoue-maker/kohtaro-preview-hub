@@ -835,9 +835,10 @@ const listById = id => S.lists.find(x => x.id === id);
 // 設定（好みが分かれて、毎回変えるのが面倒な物だけ）。並び順のように使うたびに変える物は、設定にせず前回の物を覚える
 const PREF_DEFAULT = { unit:'metric', finishPost:true, photosAll:false, packCheck:true, coldAlert:true, catTag:{} };
 let PREF = JSON.parse(JSON.stringify(PREF_DEFAULT));
-// 重さの出し方: g・kg（1 kg から kg）／oz・lb（1 lb から lb）。入れる欄は g のまま（この試作）
+// 重さの出し方: g・kg（1 kg から kg）／oz・lb（1 lb から lb）。中では g を正にして持ち、丸めるのは見せる時だけ
+const OZ_G = 28.349523125, LB_G = 453.59237;
 const fmtW = gr => {
-  if (PREF.unit === 'imperial') { const oz = gr / 28.3495; return oz < 16 ? [oz.toFixed(1), 'oz'] : [(gr / 453.592).toFixed(2), 'lb']; }
+  if (PREF.unit === 'imperial') { const oz = gr / OZ_G; return oz < 16 ? [oz.toFixed(1), 'oz'] : [(gr / LB_G).toFixed(2), 'lb']; }
   return gr >= 1000 ? [(gr/1000).toFixed(2), 'kg'] : [String(Math.round(gr)), 'g'];
 };
 const wTxt = gr => fmtW(gr).join(' ');
@@ -855,6 +856,25 @@ function wishAgainst(w){
   return pool.sort((a, b) => b.w - a.w)[0];
 }
 const delta = d => (d < 0 ? '−' : '＋') + (PREF.unit === 'imperial' ? wTxt(Math.abs(d)) : Math.abs(Math.round(d)) + ' g');
+// 重さを入れる欄: 設定の単位（g か oz）で入れて、中では g を正にして持つ（oz から直した値は小数のまま）。
+// 入れ直さずに保存した時は、元の g をそのまま使う（表示の丸めを何度もかけて、誤差が積み重ならないように）
+const imperial = () => PREF.unit === 'imperial';
+const wUnit = () => imperial() ? 'oz' : 'g';
+const wToInput = g => g == null ? '' : imperial() ? String(+(g / OZ_G).toFixed(2)) : String(Math.round(g));
+const wFromInput = (str, orig) => {
+  const t = String(str).trim(); if (!t) return null;
+  if (orig != null && t === wToInput(orig)) return orig;
+  const v = parseFloat(t.replace(',', '.')); if (!(v > 0)) return null;
+  return imperial() ? v * OZ_G : v;
+};
+// まとめて量った重さ（kg か lb）も同じ考え方
+const bigUnit = () => imperial() ? 'lb' : 'kg';
+const bigToInput = g => g == null ? '' : (g / (imperial() ? LB_G : 1000)).toFixed(2);
+const bigFromInput = (str, orig) => {
+  const t = String(str).trim(); if (!t) return null;
+  if (orig != null && t === bigToInput(orig)) return orig;
+  const v = parseFloat(t.replace(',', '.')); return v > 0 ? v * (imperial() ? LB_G : 1000) : null;
+};
 
 /* ---------- 検索（Gear の一覧・ギアを追加で共通） ---------- */
 // 空白で区切ると、全部に当てはまる物だけに絞る（「テント 1P」）。
@@ -872,7 +892,7 @@ function numCond(t){
   const OP = { '以下':'le', '以内':'le', '未満':'lt', '以上':'ge' };
   let m = t.match(/^¥?(\d+(?:\.\d+)?)(万円?|円)(以下|以内|未満|以上)?$/) || t.match(/^¥(\d+)()(以下|以内|未満|以上)?$/);
   if (m) return { key:'price', op:OP[m[3]] || 'le', v:+m[1] * (m[2].startsWith('万') ? 10000 : 1) };
-  const UNIT_G = { g:1, kg:1000, oz:28.3495, lb:453.592 };
+  const UNIT_G = { g:1, kg:1000, oz:OZ_G, lb:LB_G };
   m = t.match(/^(\d+(?:\.\d+)?)(kg|g|oz|lb)(以下|以内|未満|以上)?$/);
   if (m) return { key:'w', op:OP[m[3]] || 'le', v:+m[1] * UNIT_G[m[2]] };
   m = t.match(/^(<=?|>=?)(\d+(?:\.\d+)?)(kg|g|oz|lb)?$/);
@@ -1422,13 +1442,13 @@ function openWeight(id, back){
 // 量った重さを入れる
 function openMeasure(x){
   openSheet({ title:'量った重さ', right:'保存',
-    body:'<div style="height:6px"></div><label class="field"><span>'+esc(x.name)+' の実測（g）</span><input id="m-w" inputmode="numeric" value="'+(isMeas(x) ? x.m : '')+'" placeholder="例: '+(x.cw || 300)+'"></label>'+
+    body:'<div style="height:6px"></div><label class="field"><span>'+esc(x.name)+' の実測（'+wUnit()+'）</span><input id="m-w" inputmode="decimal" value="'+wToInput(isMeas(x) ? x.m : null)+'" placeholder="例: '+wToInput(x.cw || 300)+'"></label>'+
       (x.cw ? '<p class="hint">アプリの値 '+wTxt(x.cw)+'（'+(SRC_NAME[x.src] || '')+'）</p>' : ''),
     onMount:(sh, close) => {
       const i = sh.querySelector('#m-w'), b = sh.querySelector('[data-r]');
-      const sync = () => b.disabled = !(parseInt(i.value, 10) > 0); sync(); i.addEventListener('input', sync);
+      const sync = () => b.disabled = !(wFromInput(i.value) > 0); sync(); i.addEventListener('input', sync);
       setTimeout(() => { i.focus(); i.select(); }, 420);
-      b.onclick = () => { x.m = parseInt(i.value, 10); normGear(x); close(); refreshAll(); toast('実測 ' + wTxt(x.m) + ' を入れました'); };
+      b.onclick = () => { x.m = wFromInput(i.value, isMeas(x) ? x.m : null); normGear(x); close(); refreshAll(); toast('実測 ' + wTxt(x.m) + ' を入れました'); };
     } });
 }
 function openType(id, back){
@@ -1491,12 +1511,12 @@ function openEdit(id, focusWeight){
     body:'<div style="height:8px"></div>'+
       '<label class="field"><span>名前</span><input id="e-name" value="'+esc(x.name)+'"></label>'+
       '<label class="field"><span>ブランド</span><input id="e-brand" value="'+esc(x.brand)+'"></label>'+
-      '<label class="field"><span>実測（g）</span><input id="e-w" inputmode="numeric" value="'+(isMeas(x) ? x.m : '')+'" placeholder="量っていなければ空欄（アプリの値 '+(x.cw ? wTxt(x.cw) : '不明')+'）"></label>'+
+      '<label class="field"><span>実測（'+wUnit()+'）</span><input id="e-w" inputmode="decimal" value="'+wToInput(isMeas(x) ? x.m : null)+'" placeholder="量っていなければ空欄（アプリの値 '+(x.cw ? wTxt(x.cw) : '不明')+'）"></label>'+
       '',
     onMount:(sh, close) => {
       if (focusWeight) setTimeout(() => { const i = sh.querySelector('#e-w'); i.focus(); i.select(); }, 450);
       sh.querySelector('[data-r]').onclick = () => {
-        const w = parseInt(sh.querySelector('#e-w').value, 10);
+        const w = wFromInput(sh.querySelector('#e-w').value, isMeas(x) ? x.m : null);
         x.name = sh.querySelector('#e-name').value.trim() || x.name;
         x.brand = sh.querySelector('#e-brand').value.trim() || x.brand;
         x.m = w > 0 ? w : null; normGear(x);
@@ -1544,7 +1564,7 @@ function openNew(){
       '<div id="n-manual" style="display:none"><div class="agmore" style="padding-top:10px"><button type="button" class="mini" data-find>'+icon('search', 15)+'検索に戻る</button></div>'+
       '<label class="field"><span>名前</span><input id="n-name" placeholder="例: ハレマ ジャケット"></label>'+
       '<label class="field"><span>ブランド</span><input id="n-brand" placeholder="分からなければ空欄で大丈夫"></label>'+
-      '<label class="field"><span>重さ（g）</span><input id="n-w" inputmode="numeric" placeholder="分からなければ空欄"></label>'+
+      '<label class="field"><span>重さ（'+wUnit()+'）</span><input id="n-w" inputmode="decimal" placeholder="分からなければ空欄"></label>'+
       '<div class="catpick" style="margin-top:-8px"><button type="button" class="chip on" data-wk="m">量った（実測）</button><button type="button" class="chip" data-wk="cat">カタログ・公表値</button></div>'+
       '<div class="field" style="margin-bottom:6px"><span>カテゴリ</span></div><div class="catpick" id="n-cats">'+
       CATS.map(c => '<button type="button" class="chip" data-nc="'+c.id+'">'+c.label+'</button>').join('')+'</div>'+
@@ -1601,7 +1621,7 @@ function openNew(){
         if (nc) { pickedCat = nc.dataset.nc; sh.querySelectorAll('[data-nc]').forEach(b => b.classList.toggle('on', b === nc)); sync(); }
         if (e.target.closest('[data-cam]')) openCamera(r => {
           aiFilled = true; setMode('manual');
-          typeInto(sh.querySelector('#n-name'), r.name); typeInto(sh.querySelector('#n-brand'), r.brand); typeInto(sh.querySelector('#n-w'), String(r.w));
+          typeInto(sh.querySelector('#n-name'), r.name); typeInto(sh.querySelector('#n-brand'), r.brand); typeInto(sh.querySelector('#n-w'), wToInput(r.w));
           ['#n-name', '#n-brand', '#n-w'].forEach(s => sh.querySelector(s).parentElement.classList.add('ai'));
           pickedCat = r.cat; sh.querySelectorAll('[data-nc]').forEach(b => b.classList.toggle('on', b.dataset.nc === r.cat));
           sh.querySelectorAll('[data-wk]').forEach(b2 => b2.classList.toggle('on', b2.dataset.wk === 'cat'));
@@ -1609,7 +1629,7 @@ function openNew(){
         });
       });
       save.onclick = () => {
-        const w = parseInt(sh.querySelector('#n-w').value, 10) || 0;
+        const w = wFromInput(sh.querySelector('#n-w').value) || 0;
         const wk = (sh.querySelector('[data-wk].on') || {}).dataset ? sh.querySelector('[data-wk].on').dataset.wk : 'm';
         const it = { id:'n' + (seq++), name:name.value.trim(), brand:sh.querySelector('#n-brand').value.trim() || '—', cat:pickedCat, type:null,
           cw:aiFilled || wk === 'cat' ? (w || null) : null, m:!aiFilled && wk === 'm' && w ? w : null, src:aiFilled ? 'ai' : (w && wk === 'cat' ? 'cat' : 'un'), fav:false, status:asWish ? 'wish' : 'owned', use:null };
@@ -2115,12 +2135,12 @@ function copyTrip(l){
 function openBaseMeasure(l, after){
   const gb = listBase(l);
   openSheet({ title:'ベースウェイト実測値を入力', right:'保存',
-    body:'<div style="height:6px"></div><label class="field"><span>ザックに詰めて量った重さ（kg）。食料・水と行動着は入れずに</span><input id="b-w" inputmode="decimal" value="'+(l.baseM != null ? (l.baseM / 1000).toFixed(2) : '')+'" placeholder="例: '+(gb / 1000).toFixed(2)+'"></label>'+
+    body:'<div style="height:6px"></div><label class="field"><span>ザックに詰めて量った重さ（'+bigUnit()+'）。食料・水と行動着は入れずに</span><input id="b-w" inputmode="decimal" value="'+bigToInput(l.baseM)+'" placeholder="例: '+bigToInput(gb)+'"></label>'+
       '<p class="hint">ギアの合計 '+wTxt(gb)+'</p>'+
       (l.baseM != null ? '<div class="btnrow"><button type="button" class="btn secondary block" data-bclear>消す（ギアの合計に戻す）</button></div>' : ''),
     onMount:(sh, close) => {
       const i = sh.querySelector('#b-w'), b = sh.querySelector('[data-r]');
-      const val = () => Math.round(parseFloat(i.value.replace(',', '.')) * 1000);
+      const val = () => bigFromInput(i.value, l.baseM);
       const sync = () => b.disabled = !(val() > 0); sync(); i.addEventListener('input', sync);
       setTimeout(() => { i.focus(); i.select(); }, 420);
       b.onclick = () => { l.baseM = val(); close(); after(); toast('ベースウェイト実測値 ' + wTxt(l.baseM) + ' を入れました'); };
