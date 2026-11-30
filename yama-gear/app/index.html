@@ -2739,7 +2739,7 @@ function openSettings(){
     '</div>'+
     '<div class="ghead"><b>フィードバック</b><span class="label">FEEDBACK</span></div>'+
     '<div class="group" style="margin-top:0">'+
-      '<div class="gr" data-s="rate"><span class="gi">'+icon('star', 22)+'</span><span class="gt">Google Play で評価する</span>'+icon('chev', 16, 'var(--faint)')+'</div>'+
+      '<div class="gr" data-s="rate"><span class="gi">'+icon('star', 22)+'</span><span class="gt">アプリを評価する</span>'+icon('chev', 16, 'var(--faint)')+'</div>'+
       '<div class="gr" data-s="feedback"><span class="gi">'+icon('pen', 22)+'</span><span class="gt">ご意見・不具合を送る</span>'+icon('chev', 16, 'var(--faint)')+'</div>'+
       '<div class="gr static"><span class="gi"></span><span class="gt">バージョン</span><span class="gv">0.1.0（試作）</span></div>'+
     '</div>'+
@@ -2779,9 +2779,9 @@ function openSettings(){
   });
 }
 
-// Google Play の評価（本物のアプリでは Google Play の「アプリ内レビュー」の画面が出る。ここはそのまね）
+// ストアの評価（本物のアプリでは、Android は Google Play、iPhone は App Store の「アプリ内レビュー」の画面が出る。ここはそのまね）
 // 評価のお願いは、山行を完了した直後に「一度だけ」。それ以降は設定の「フィードバック」からだけ
-// （Google Play の決まり: 出す回数に上限があり、「気に入りましたか？」のような前置きで振り分けない）
+// （ストアの決まり: 出す回数に上限があり、「気に入りましたか？」のような前置きで振り分けない）
 function askRateOnce(){
   if (S.rateAsked) return;
   S.rateAsked = true;
@@ -2791,7 +2791,7 @@ function openRate(afterTrip){
   let stars = 0;
   openSheet({ title:'山ギアを評価', right:'送信',
     body:(afterTrip ? '<p style="text-align:center;font-family:var(--serif);font-weight:700;font-size:16px;margin:8px 0 0">山行おつかれさまでした</p>' : '')+
-      '<p class="hint" style="text-align:center;margin:6px 0 2px">Google Play に公開されます</p>'+
+      '<p class="hint" style="text-align:center;margin:6px 0 2px">ストア（Google Play・App Store）に公開されます</p>'+
       '<div class="rstars">'+[1, 2, 3, 4, 5].map(n => '<button type="button" data-st="'+n+'" aria-label="星 '+n+'">'+icon('star', 38, 'var(--faint)')+'</button>').join('')+'</div>'+
       '<label class="field"><span>ひとこと（任意）</span><textarea id="r-text" rows="3" placeholder="例: 重さの比べ方が分かりやすい"></textarea></label>'+
       '',
