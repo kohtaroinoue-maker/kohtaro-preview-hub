@@ -333,6 +333,11 @@ input{font:inherit;color:inherit}
 .agtop{position:sticky;top:0;z-index:3;background:var(--paper);padding-bottom:10px}
 .agtop .segc{margin:10px 20px 0}
 .agtop .searchRow{margin:12px 20px 0}
+.agtop .segc button small{font-size:11px;font-weight:500;margin-left:5px;opacity:.7}
+.agtop .segc button small:empty{display:none}
+#ag-chips{padding:4px 20px 0}
+.agmore{display:flex;padding:0 20px 10px}
+.agmore .mini{display:inline-flex;align-items:center;gap:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 /* ギア詳細の写真（人気の投稿から） */
 .gcar{position:relative;margin:0 0 6px}
 .gtrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
@@ -786,6 +791,43 @@ function wishAgainst(w){
 }
 const delta = d => (d < 0 ? '−' : '＋') + Math.abs(d) + ' g';
 
+/* ---------- 検索（Gear の一覧・ギアを追加で共通） ---------- */
+// 空白で区切ると、全部に当てはまる物だけに絞る（「テント 1P」）。
+// 当てる先: 名前・ブランド・カテゴリ（日本語と英語）・種類。ひらがな／カタカナ、全角／半角、大文字／小文字は区別しない。
+// 別の呼び方も拾う（シュラフ→寝袋、バーナー→ストーブ など。途中まで打った所でも拾う）。
+// 「500g以下」「1kg以上」「<500」は重さ、「2万以下」「15000円以上」は価格で絞る（以下・以上を省くと「以下」）
+const normQ = s => String(s).normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96));
+const ALIAS = [
+  ['寝袋','シュラフ','スリーピングバッグ','ねぶくろ'], ['ザック','バックパック','リュック'], ['ストーブ','バーナー','コンロ'],
+  ['クッカー','コッヘル','鍋','なべ'], ['ヘッドランプ','ヘッドライト','ヘッデン'], ['レイン','雨具','カッパ','あまぐ'],
+  ['靴','シューズ','ブーツ','くつ'], ['水筒','ボトル','すいとう'], ['マット','パッド'], ['バッテリー','充電'],
+  ['救急','ファーストエイド'], ['ポール','ストック']
+].map(g => g.map(normQ));
+function numCond(t){
+  const OP = { '以下':'le', '以内':'le', '未満':'lt', '以上':'ge' };
+  let m = t.match(/^¥?(\d+(?:\.\d+)?)(万円?|円)(以下|以内|未満|以上)?$/) || t.match(/^¥(\d+)()(以下|以内|未満|以上)?$/);
+  if (m) return { key:'price', op:OP[m[3]] || 'le', v:+m[1] * (m[2].startsWith('万') ? 10000 : 1) };
+  m = t.match(/^(\d+(?:\.\d+)?)(kg|g)(以下|以内|未満|以上)?$/);
+  if (m) return { key:'w', op:OP[m[3]] || 'le', v:+m[1] * (m[2] === 'kg' ? 1000 : 1) };
+  m = t.match(/^(<=?|>=?)(\d+(?:\.\d+)?)(kg|g)?$/);
+  if (m) return { key:'w', op:{ '<':'lt', '<=':'le', '>':'gt', '>=':'ge' }[m[1]], v:+m[2] * (m[3] === 'kg' ? 1000 : 1) };
+  return null;
+}
+const hayOf = x => normQ([x.name, x.brand || '', CAT[x.cat] ? CAT[x.cat].label + ' ' + CAT[x.cat].en : '', x.type || ''].join(' '));
+const qTokens = q => normQ(q).replace(/(\d)\s+(kg|g)(?![a-z])/g, '$1$2').replace(/\s+(以下|以内|未満|以上)/g, '$1').split(/\s+/).filter(Boolean);
+function gearMatcher(query){
+  const tests = qTokens(query).map(t => {
+    const c = numCond(t);
+    if (c) return x => { const v = x[c.key]; return v != null && (c.op === 'le' ? v <= c.v : c.op === 'lt' ? v < c.v : c.op === 'ge' ? v >= c.v : v > c.v); };
+    const words = [t].concat(t.length > 1 ? ALIAS.filter(g => g.some(w => w.startsWith(t))).flat() : []);
+    return x => { const h = hayOf(x); return words.some(w => h.includes(w)); };
+  });
+  return x => tests.every(f => f(x));
+}
+// 検索の言葉のうち、名前に当たる部分（重さ・価格の条件を除く）
+const queryText = q => q.trim().split(/\s+/).filter(t => t && !numCond(normQ(t))).join(' ');
+const Q_HINT = '例: テント 1kg以下';
+
 /* ---------- 小道具 ---------- */
 const $ = (s, r) => (r || document).querySelector(s);
 const app = $('#app'), stackEl = $('#stack');
@@ -972,7 +1014,7 @@ function buildGearPage(){
       '<header class="bighead">'+CONTOUR+
         '<div class="titleRow"><div><div class="label">ギア管理</div><h1 class="title">Gear</h1></div>'+
         '<div class="sum"><div><span class="num" id="g-count">0</span></div><div class="small" id="g-sum"></div></div></div>'+
-        '<div class="searchRow"><label class="search">'+icon('search', 18, 'var(--mute)')+'<input id="q" type="search" placeholder="名前・ブランドで検索" autocomplete="off"></label>'+
+        '<div class="searchRow"><label class="search">'+icon('search', 18, 'var(--mute)')+'<input id="q" type="search" enterkeyhint="search" placeholder="'+Q_HINT+'" autocomplete="off"></label>'+
         '<button type="button" class="btn primary" data-act="new">'+icon('plus', 16, 'var(--paper)')+'登録</button></div>'+
       '</header>'+
       '<div class="chips" id="chips"></div>'+
@@ -993,9 +1035,8 @@ function renderGear(animate){
     '<button type="button" class="chip'+(UI.fav?' on':'')+'" data-favonly>★ お気に入り</button>';
   chipsEl.scrollLeft = cl;
   // 行
-  const q = UI.q.toLowerCase();
-  const items = S.gear.filter(x => x.status === UI.tab && (!UI.cat || x.cat === UI.cat) && (!UI.fav || x.fav) &&
-    (!q || (x.name + ' ' + x.brand).toLowerCase().includes(q)));
+  const hit = gearMatcher(UI.q);
+  const items = S.gear.filter(x => x.status === UI.tab && (!UI.cat || x.cat === UI.cat) && (!UI.fav || x.fav) && hit(x));
   let html = groupedRows(items, animate);
   if (!items.length) html = '<div class="empty">'+(counts.owned ? '該当するギアがありません。' : 'まだギアがありません。「登録」から入れていきましょう。')+'</div>';
   // 気になる・手放したは一段奥に
@@ -2066,43 +2107,75 @@ const FIND = [
   ['チェーンスパイク','safety','チェーンスパイク',340,6000], ['ヘッドランプ 200','light','ヘッドランプ',60,4500],
   ['浄水フィルター','water','浄水器',65,5500], ['サングラス','small','サングラス',28,9000], ['トレッキングポール 2本','other','ポール',420,16000]
 ].map(([name, cat, type, w, price], i) => ({ id:'f' + i, name, cat, type, w, price }));
-// ギアを追加: 持っている／気になる／探す（持っていないギア）を上で切り替えて、まとめて選ぶ。選んだ印は切り替えても残る
+// ギアを追加: 持っている／気になる／探す（持っていないギア）を上で切り替えて、まとめて選ぶ。選んだ印は切り替えても残る。
+// 検索の言葉とカテゴリは 3 つで共通（自分のギアに無ければ、そのまま「探す」へ）
 function openAddGear(s, l){
   const inList = new Set(l.items.map(i => i[0]));
-  const pool = {
-    owned: S.gear.filter(x => x.status === 'owned' && !inList.has(x.id)),
-    wish: S.gear.filter(x => x.status === 'wish' && !inList.has(x.id)),
-    find: FIND.filter(f => !S.gear.some(x => x.name === f.name))
-  };
+  const mine = { owned:S.gear.filter(x => x.status === 'owned' && !inList.has(x.id)), wish:S.gear.filter(x => x.status === 'wish' && !inList.has(x.id)) };
+  const extra = [];   // 「AI で調べる」で見つけた物（このシートを開いている間だけ）
+  const itemsOf = k => k === 'find' ? FIND.concat(extra).filter(f => !S.gear.some(x => x.name === f.name)) : mine[k];
   const SEGS = [['owned', '持っている'], ['wish', '気になる'], ['find', '探す']];
-  const sel = new Set(); let seg = 'owned', q = '';
+  const sel = new Set(), aiDone = new Set(); let seg = 'owned', q = '', cat = null, aiBusy = false, aiRun = 0;
+  const hits = (k, anyCat) => { const m = gearMatcher(q); return itemsOf(k).filter(x => (anyCat || !cat || x.cat === cat) && m(x)); };
   const row = x => '<div class="gr" data-sel="'+x.id+'"><span class="chk'+(sel.has(x.id) ? ' on' : '')+'">'+(sel.has(x.id) ? icon('check', 16, 'var(--paper)') : '')+'</span>'+
-    '<span class="gt">'+esc(x.name)+'<small>'+wTxt(x.w)+(seg !== 'owned' && x.price != null ? '　' + yen(x.price) : '')+'</small></span></div>';
+    '<span class="gt">'+esc(x.name)+(x.ai ? '<span class="badge b-ai">AI推定</span>' : '')+'<small>'+wTxt(x.w)+(seg !== 'owned' && x.price != null ? '　' + yen(x.price) : '')+'</small></span></div>';
+  const chipsHtml = () => { const cs = CATS.filter(c => itemsOf(seg).some(x => x.cat === c.id));
+    return cs.length < 2 ? '' : [['', 'すべて']].concat(cs.map(c => [c.id, c.label])).map(([id, t]) => '<button type="button" class="chip'+((cat || '') === id ? ' on' : '')+'" data-agc="'+id+'">'+t+'</button>').join(''); };
   const listHtml = () => {
-    const k = q.toLowerCase();
-    const its = pool[seg].filter(x => seg !== 'find' || !k || (x.name + ' ' + (x.type || '') + ' ' + CAT[x.cat].label).toLowerCase().includes(k));
-    if (!its.length) return '<div class="empty">'+(seg === 'find' ? '見つかりませんでした。' : seg === 'wish' ? '気になるギアはありません。' : '追加できるギアがありません。')+'</div>';
-    return CATS.map(c => { const v = its.filter(x => x.cat === c.id);
+    const its = hits(seg), name = queryText(q);
+    let h = CATS.map(c => { const v = its.filter(x => x.cat === c.id);
       return v.length ? '<div class="sec"><span class="h">'+c.label+'</span><span class="label">'+c.en+'</span></div>'+v.map(row).join('') : ''; }).join('');
+    if (!its.length) {
+      if (!q && !cat) h = '<div class="empty">'+(seg === 'wish' ? '気になるギアはありません。' : '追加できるギアがありません。')+'</div>';
+      else { const n = seg === 'find' ? 0 : hits('find', true).length;   // 自分のギアに無ければ、同じ言葉のまま「探す」へ
+        h = '<div class="empty" style="padding-bottom:12px">見つかりませんでした。</div>'+
+          (seg === 'find' ? '' : '<div class="agmore"><button type="button" class="mini" data-tofind>'+icon('search', 15)+'持っていないギアから探す'+(n ? '（' + n + '）' : '')+'</button></div>'); }
+    }
+    // 見本に無い製品は、名前から AI に調べてもらう
+    if (seg === 'find' && name && !aiDone.has(normQ(name)) && !FIND.concat(extra).some(x => normQ(x.name) === normQ(name)))
+      h += aiBusy ? '<div class="loading" style="padding:14px 20px"><span class="spin"></span>AI が調べています…</div>'
+        : '<div class="agmore"><button type="button" class="mini" data-ai>'+icon('ai', 15)+'「'+esc(name)+'」を AI で調べる</button></div>';
+    return h;
   };
   openSheet({ title:'ギアを追加', right:'追加', tall:true,
     body:'<div class="agtop"><div class="segc" id="ag-seg"><i class="thumb" style="width:33.3333%"></i>'+
-        SEGS.map(([k, t]) => '<button type="button" class="'+(k === seg ? 'on' : '')+'" data-seg="'+k+'">'+t+'</button>').join('')+'</div>'+
-      '<div class="searchRow" id="ag-search" style="display:none"><label class="search">'+icon('search', 18, 'var(--mute)')+'<input id="ag-q" type="search" placeholder="名前・種類で検索" autocomplete="off"></label></div></div>'+
-      '<div id="ag-list">'+listHtml()+'</div>',
+        SEGS.map(([k, t]) => '<button type="button" class="'+(k === seg ? 'on' : '')+'" data-seg="'+k+'">'+t+'<small class="num"></small></button>').join('')+'</div>'+
+      '<div class="searchRow"><label class="search">'+icon('search', 18, 'var(--mute)')+'<input id="ag-q" type="search" enterkeyhint="search" placeholder="'+Q_HINT+'" autocomplete="off"></label></div></div>'+
+      '<div class="chips" id="ag-chips"></div><div id="ag-list"></div>',
     onMount:(sh, close) => {
-      const b = sh.querySelector('[data-r]'), list = sh.querySelector('#ag-list'), sr = sh.querySelector('#ag-search'), qi = sh.querySelector('#ag-q');
+      const b = sh.querySelector('[data-r]'), list = sh.querySelector('#ag-list'), chips = sh.querySelector('#ag-chips'), qi = sh.querySelector('#ag-q'), body = sh.querySelector('.sbody');
       const sync = () => { b.disabled = !sel.size; b.textContent = sel.size ? 'Add ' + sel.size : 'Add'; };
-      sync();
-      qi.addEventListener('input', () => { q = qi.value.trim(); list.innerHTML = listHtml(); });
+      const paint = () => {
+        const cl = chips.scrollLeft; chips.innerHTML = chipsHtml(); chips.style.display = chips.innerHTML ? '' : 'none'; chips.scrollLeft = cl;
+        list.innerHTML = listHtml();
+        // 検索している間は、3 つそれぞれに何件あるかを出す
+        sh.querySelectorAll('[data-seg]').forEach(x => { x.classList.toggle('on', x.dataset.seg === seg); x.querySelector('small').textContent = q ? hits(x.dataset.seg, true).length : ''; });
+      };
+      const setSeg = (k, focus) => {
+        seg = k; if (cat && !itemsOf(seg).some(x => x.cat === cat)) cat = null;
+        sh.querySelector('#ag-seg .thumb').style.transform = 'translateX(' + SEGS.findIndex(v => v[0] === seg) * 100 + '%)';
+        paint(); body.scrollTop = 0;
+        if (focus && seg === 'find' && !q) qi.focus();   // 「探す」は、基本は検索から
+      };
+      sync(); paint();
+      qi.addEventListener('input', () => { q = qi.value.trim(); aiRun++; aiBusy = false; paint(); });
+      qi.addEventListener('keydown', e => { if (e.key === 'Enter') qi.blur(); });
       sh.addEventListener('click', e => {
-        const sg = e.target.closest('[data-seg]');
-        if (sg) {
-          seg = sg.dataset.seg;
-          sh.querySelector('#ag-seg .thumb').style.transform = 'translateX(' + SEGS.findIndex(v => v[0] === seg) * 100 + '%)';
-          sh.querySelectorAll('[data-seg]').forEach(x => x.classList.toggle('on', x === sg));
-          sr.style.display = seg === 'find' ? '' : 'none';
-          list.innerHTML = listHtml(); sh.querySelector('.sbody').scrollTop = 0;
+        const sg = e.target.closest('[data-seg]'); if (sg) return setSeg(sg.dataset.seg, true);
+        if (e.target.closest('[data-tofind]')) return setSeg('find', false);
+        const ch = e.target.closest('[data-agc]'); if (ch) { cat = ch.dataset.agc || null; paint(); body.scrollTop = 0; return; }
+        if (e.target.closest('[data-ai]')) {
+          const name = queryText(q), run = ++aiRun; aiBusy = true; paint();
+          setTimeout(() => {
+            if (run !== aiRun) return;
+            aiBusy = false; aiDone.add(normQ(name));
+            // 近い種類のギアから、カテゴリと重さの見当をつける（試作のまね）
+            const pool = S.gear.concat(FIND); let near = null;
+            for (const t of name.split(/\s+/)) { near = pool.find(gearMatcher(t)); if (near) break; }
+            const it = { id:'a' + extra.length, name, cat:near ? near.cat : 'other', type:near ? near.type : null, w:near ? Math.max(10, Math.round(near.w * .9 / 5) * 5) : 200, price:null, ai:true };
+            extra.push(it); cat = null; paint();
+            const r = list.querySelector('[data-sel="'+it.id+'"]'); if (r) { r.classList.add('flash'); r.scrollIntoView({ block:'nearest' }); }
+          }, 1300);
           return;
         }
         const r = e.target.closest('[data-sel]'); if (!r) return;
@@ -2114,9 +2187,9 @@ function openAddGear(s, l){
         // 「探す」で選んだ持っていないギアは、「気になる」に登録してから山行に入れる
         const ids = []; let found = 0;
         sel.forEach(id => {
-          const f = FIND.find(x => x.id === id);
+          const f = FIND.concat(extra).find(x => x.id === id);
           if (!f) return ids.push(id);
-          const it = { id:'n' + (seq++), name:f.name, brand:B, cat:f.cat, type:f.type, cw:f.w, m:null, src:'cat', fav:false, status:'wish', price:f.price, use:null };
+          const it = { id:'n' + (seq++), name:f.name, brand:f.ai ? '—' : B, cat:f.cat, type:f.type, cw:f.w, m:null, src:f.ai ? 'ai' : 'cat', fav:false, status:'wish', price:f.price, use:null };
           normGear(it); S.gear.push(it); ids.push(it.id); found++;
         });
         ids.forEach(id => l.items.push([id, 1]));
