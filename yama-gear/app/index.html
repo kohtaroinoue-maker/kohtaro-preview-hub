@@ -338,6 +338,11 @@ input{font:inherit;color:inherit}
 .agtop .segc button small:empty{display:none}
 #ag-chips{padding:4px 20px 0}
 .agmore{display:flex;padding:0 20px 10px}
+.agdest{flex:none;display:inline-flex;align-items:center;gap:2px;min-height:32px;padding:0 6px 0 10px;border:1px solid var(--line);font-size:12.5px;color:var(--ink);white-space:nowrap}
+.agdest .dn{display:inline-flex;transform:rotate(90deg);opacity:.6}
+.agdest.t-worn{border-color:var(--blue);color:var(--blue)}
+.agdest.t-cons{border-color:var(--warn);color:var(--warn)}
+.agdest:active{background:var(--press)}
 .agmore .mini{display:inline-flex;align-items:center;gap:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 /* ギア詳細の写真（人気の投稿から） */
 .gcar{position:relative;margin:0 0 6px}
@@ -2123,8 +2128,12 @@ function openAddGear(s, l){
   const SEGS = [['owned', '持っている'], ['wish', '気になる'], ['find', '探す']];
   const sel = new Set(), aiDone = new Set(); let seg = 'owned', q = '', cat = null, aiBusy = false, aiRun = 0;
   const hits = (k, anyCat) => { const m = gearMatcher(q); return itemsOf(k).filter(x => (anyCat || !cat || x.cat === cat) && m(x)); };
+  // 入れる先（ベース／食料・水／行動着）。選んだ行に出す。初めはそのギアのいつもの数え方、押すと変えられる
+  const dest = new Map();
+  const tagOf = x => dest.get(x.id) || (l.wtag || {})[x.id] || defaultTag(x);
   const row = x => '<div class="gr" data-sel="'+x.id+'"><span class="chk'+(sel.has(x.id) ? ' on' : '')+'">'+(sel.has(x.id) ? icon('check', 16, 'var(--paper)') : '')+'</span>'+
-    '<span class="gt">'+esc(x.name)+(x.ai ? '<span class="badge b-ai">AI推定</span>' : '')+'<small>'+(x.type ? esc(x.type) + ' ・ ' : '')+wTxt(x.w)+(seg !== 'owned' && x.price != null ? '　' + yen(x.price) : '')+'</small></span></div>';
+    '<span class="gt">'+esc(x.name)+(x.ai ? '<span class="badge b-ai">AI推定</span>' : '')+'<small>'+(x.type ? esc(x.type) + ' ・ ' : '')+wTxt(x.w)+(seg !== 'owned' && x.price != null ? '　' + yen(x.price) : '')+'</small></span>'+
+    (sel.has(x.id) ? '<button type="button" class="agdest t-'+tagOf(x)+'" data-dest="'+x.id+'" aria-label="入れる先を変える">'+WTAG[tagOf(x)]+'<span class="dn">'+icon('chev', 12)+'</span></button>' : '')+'</div>';
   const chipsHtml = () => { const cs = CATS.filter(c => itemsOf(seg).some(x => x.cat === c.id));
     return cs.length < 2 ? '' : [['', 'すべて']].concat(cs.map(c => [c.id, c.label])).map(([id, t]) => '<button type="button" class="chip'+((cat || '') === id ? ' on' : '')+'" data-agc="'+id+'">'+t+'</button>').join(''); };
   const listHtml = () => {
@@ -2151,6 +2160,15 @@ function openAddGear(s, l){
     onMount:(sh, close) => {
       const b = sh.querySelector('[data-r]'), list = sh.querySelector('#ag-list'), chips = sh.querySelector('#ag-chips'), qi = sh.querySelector('#ag-q'), body = sh.querySelector('.sbody');
       const sync = () => { b.disabled = !sel.size; b.textContent = sel.size ? 'Add ' + sel.size : 'Add'; };
+      const paintRow = id => { const r = list.querySelector('[data-sel="'+id+'"]'), x = itemsOf(seg).find(v => v.id === id); if (r && x) r.outerHTML = row(x); };
+      const chooseDest = async id => {
+        const x = itemsOf(seg).find(v => v.id === id); if (!x) return;
+        const cur = tagOf(x);
+        const pick = actionSheet(TGROUPS.map(([tg, label]) => ({ label:(tg === cur ? '<span style="vertical-align:-3px;margin-right:6px">'+icon('check', 18)+'</span>' : '') + label, value:tg })));
+        const bds = app.querySelectorAll('.backdrop'); bds[bds.length - 1].style.zIndex = 90;   // 開いているシートより上に
+        const r = await pick; if (!r) return;
+        dest.set(id, r); paintRow(id);
+      };
       const paint = () => {
         const cl = chips.scrollLeft; chips.innerHTML = chipsHtml(); chips.style.display = chips.innerHTML ? '' : 'none'; chips.scrollLeft = cl;
         list.innerHTML = listHtml();
@@ -2184,24 +2202,30 @@ function openAddGear(s, l){
           }, 1300);
           return;
         }
+        const dd = e.target.closest('[data-dest]'); if (dd) return void chooseDest(dd.dataset.dest);
         const r = e.target.closest('[data-sel]'); if (!r) return;
         const id = r.dataset.sel; sel.has(id) ? sel.delete(id) : sel.add(id);
-        const ck = r.querySelector('.chk'); ck.classList.toggle('on', sel.has(id)); ck.innerHTML = sel.has(id) ? icon('check', 16, 'var(--paper)') : '';
-        sync();
+        paintRow(id); sync();
       });
       b.onclick = () => {
         // 「探す」で選んだ持っていないギアは、「気になる」に登録してから山行に入れる
         const ids = []; let found = 0;
         sel.forEach(id => {
           const f = FIND.concat(extra).find(x => x.id === id);
-          if (!f) return ids.push(id);
-          const it = { id:'n' + (seq++), name:f.name, brand:f.ai ? '—' : B, cat:f.cat, type:f.type, cw:f.w, m:null, src:f.ai ? 'ai' : 'cat', fav:false, status:'wish', price:f.price, use:null };
-          normGear(it); S.gear.push(it); ids.push(it.id); found++;
+          let gid = id;
+          if (f) {
+            const it = { id:'n' + (seq++), name:f.name, brand:f.ai ? '—' : B, cat:f.cat, type:f.type, cw:f.w, m:null, src:f.ai ? 'ai' : 'cat', fav:false, status:'wish', price:f.price, use:null };
+            normGear(it); S.gear.push(it); gid = it.id; found++;
+          }
+          ids.push(gid);
+          // 入れる先を変えた物は、この山行だけの数え方として覚える（いつもの数え方と同じなら何も持たない）
+          if (dest.has(id)) { l.wtag = l.wtag || {}; if (dest.get(id) === defaultTag(byId(gid))) delete l.wtag[gid]; else l.wtag[gid] = dest.get(id); }
         });
         ids.forEach(id => l.items.push([id, 1]));
         close();
         if (found) refreshAll(); else { s._render(); renderLists(); }
-        setTimeout(() => ids.forEach(id => { const r = s.querySelector('[data-row="'+id+'"] .fg'); if (r) r.classList.add('flash'); }), 200);
+        // 入った場所が分かるように、足した行まで送って光らせる
+        setTimeout(() => ids.forEach((id, k) => { const r = s.querySelector('[data-row="'+id+'"] .fg'); if (!r) return; r.classList.add('flash'); if (!k) r.scrollIntoView({ block:'center', behavior:'smooth' }); }), 200);
         toast(ids.length + ' 件を追加しました' + (found ? '（' + found + ' 件は「気になる」に登録）' : ''));
       };
     } });
