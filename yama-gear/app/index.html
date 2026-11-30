@@ -348,6 +348,7 @@ input{font:inherit;color:inherit}
 .agdest.t-cons{border-color:var(--warn);color:var(--warn)}
 .agdest:active{background:var(--press)}
 .agmore .mini{display:inline-flex;align-items:center;gap:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.gr .regb{flex:none;display:inline-flex;align-items:center;min-height:32px}
 /* ギア詳細の写真（人気の投稿から） */
 .gcar{position:relative;margin:0 0 6px}
 .gtrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
@@ -1435,32 +1436,99 @@ function openEdit(id, focusWeight){
 }
 
 /* ---------- 登録（型番タグ撮影のまね） ---------- */
+// 名前から、近い種類のギアを手がかりにカテゴリと重さの見当をつける（「AI で調べる」のまね）
+function aiGuess(name, id){
+  const pool = S.gear.concat(FIND); let near = null;
+  for (const t of name.split(/\s+/)) { near = pool.find(gearMatcher(t)); if (near) break; }
+  return { id, name, cat:near ? near.cat : 'other', type:near ? near.type : null, w:near ? Math.max(10, Math.round(near.w * .9 / 5) * 5) : 200, price:null, ai:true };
+}
+// ギアを登録: まず検索（製品の見本・AI）。言葉を入れる前は、型番タグの撮影と「気になるギアから」（買った物を持っているへ）。
+// 見つからない物は「手で入力」。持っている／気になる の切り替えは、最初には置かない
 function openNew(){
-  let pickedCat = null, status = 'owned', aiFilled = false;
-  openSheet({ title:'ギアを登録', right:'保存', tall:true,
-    body:'<div class="segc" id="n-seg" style="margin-top:6px"><i class="thumb" style="width:50%;transform:translateX('+(status === 'wish' ? 100 : 0)+'%)"></i><button type="button" class="'+(status==='owned'?'on':'')+'" data-ns="owned">持っている</button><button type="button" class="'+(status==='wish'?'on':'')+'" data-ns="wish">気になる</button></div>'+
-      '<div style="height:14px"></div>'+
+  let mode = 'find', q = '', pickedCat = null, asWish = false, aiFilled = false, aiBusy = false, aiRun = 0;
+  const extra = [], aiDone = new Set();
+  const wishes = () => S.gear.filter(x => x.status === 'wish');
+  const cands = () => wishes().concat(FIND.concat(extra).filter(f => !S.gear.some(x => x.name === f.name)));
+  const row = x => { const wish = x.status === 'wish';
+    return '<div class="gr" data-reg="'+x.id+'"><span class="gi">'+icon(x.cat, 22, 'var(--ink)', true)+'</span>'+
+      '<span class="gt">'+esc(x.name)+(wish ? '<span class="wst" role="img" aria-label="気になる">'+icon('star_on', 13, 'var(--ink)')+'</span>' : '')+(x.ai ? '<span class="badge b-ai">AI推定</span>' : '')+
+      '<small>'+(x.type ? esc(x.type) + ' ・ ' : '')+wTxt(x.w)+(x.price != null ? '　' + yen(x.price) : '')+'</small></span>'+
+      '<span class="mini regb">'+(wish ? '買った' : '登録')+'</span></div>'; };
+  const resHtml = () => {
+    const name = queryText(q);
+    if (!q) return '<div style="height:16px"></div>'+
       '<button type="button" class="bigbtn" data-cam>'+icon('camera', 30)+'<span><b>型番タグを撮影</b><small>AI が名前と重さを読み取ります</small></span></button>'+
-      '<div class="or">または手で入力</div>'+
+      (wishes().length ? '<div class="sec" style="padding-top:6px"><span class="h">気になるギアから</span><span class="label">WISH</span></div>'+wishes().map(row).join('') : '')+
+      '<div class="agmore" style="padding-top:16px"><button type="button" class="mini" data-manual>手で入力</button></div>';
+    const its = cands().filter(gearMatcher(q));
+    let h = its.length ? '<div style="height:8px"></div>'+its.map(row).join('') : '<div class="empty" style="padding-bottom:12px">見つかりませんでした。</div>';
+    if (name && !aiDone.has(normQ(name)) && !cands().some(x => normQ(x.name) === normQ(name)))
+      h += aiBusy ? '<div class="loading" style="padding:14px 20px"><span class="spin"></span>AI が調べています…</div>'
+        : '<div class="agmore" style="padding-top:12px"><button type="button" class="mini" data-ai>'+icon('ai', 15)+'「'+esc(name)+'」を AI で調べる</button></div>';
+    return h+'<div class="agmore"><button type="button" class="mini" data-manual>'+(name ? '「'+esc(name)+'」を手で入力' : '手で入力')+'</button></div>';
+  };
+  openSheet({ title:'ギアを登録', right:'保存', tall:true,
+    body:'<div id="n-find"><div class="agtop"><div class="searchRow"><label class="search">'+icon('search', 18, 'var(--mute)')+'<input id="n-q" type="search" enterkeyhint="search" placeholder="'+Q_HINT+'" autocomplete="off"></label></div></div><div id="n-res"></div></div>'+
+      '<div id="n-manual" style="display:none"><div class="agmore" style="padding-top:10px"><button type="button" class="mini" data-find>'+icon('search', 15)+'検索に戻る</button></div>'+
       '<label class="field"><span>名前</span><input id="n-name" placeholder="例: ハレマ ジャケット"></label>'+
       '<label class="field"><span>ブランド</span><input id="n-brand" placeholder="分からなければ空欄で大丈夫"></label>'+
       '<label class="field"><span>重さ（g）</span><input id="n-w" inputmode="numeric" placeholder="分からなければ空欄"></label>'+
       '<div class="catpick" style="margin-top:-8px"><button type="button" class="chip on" data-wk="m">量った（実測）</button><button type="button" class="chip" data-wk="cat">カタログ・公表値</button></div>'+
       '<div class="field" style="margin-bottom:6px"><span>カテゴリ</span></div><div class="catpick" id="n-cats">'+
-      CATS.map(c => '<button type="button" class="chip" data-nc="'+c.id+'">'+c.label+'</button>').join('')+'</div>',
+      CATS.map(c => '<button type="button" class="chip" data-nc="'+c.id+'">'+c.label+'</button>').join('')+'</div>'+
+      '<div class="catpick" style="margin-top:4px"><button type="button" class="chip" data-aswish aria-pressed="false">'+icon('star', 14)+' まだ持っていない（気になる）</button></div></div>',
     onMount:(sh, close) => {
-      const save = sh.querySelector('[data-r]');
-      const name = sh.querySelector('#n-name');
+      const save = sh.querySelector('[data-r]'), name = sh.querySelector('#n-name'), qi = sh.querySelector('#n-q'), res = sh.querySelector('#n-res'), body = sh.querySelector('.sbody');
       const sync = () => { save.disabled = !name.value.trim() || !pickedCat; };
-      sync(); name.addEventListener('input', sync);
+      const paint = () => { res.innerHTML = resHtml(); };
+      const setMode = m => {
+        mode = m;
+        sh.querySelector('#n-find').style.display = m === 'find' ? '' : 'none';
+        sh.querySelector('#n-manual').style.display = m === 'manual' ? '' : 'none';
+        save.style.visibility = m === 'manual' ? '' : 'hidden';   // 検索の間は、行の「登録」「買った」で決める
+        body.scrollTop = 0; sync();
+      };
+      // 登録した後: Gear の一覧でその行まで送って光らせる
+      const finish = (it, msg, undo) => {
+        close();
+        UI.cat = null; UI.fav = false; UI.q = ''; $('#q').value = '';
+        refreshAll();
+        setTimeout(() => {
+          const r = document.querySelector('#g-list [data-open="'+it.id+'"]');
+          if (r) { r.scrollIntoView({ block:'center', behavior:'smooth' }); r.classList.add('flash'); }
+          toast(msg, undo ? '元に戻す' : null, undo ? () => { undo(); refreshAll(); } : null);
+        }, 380);
+      };
+      paint(); setMode('find');
+      name.addEventListener('input', sync);
+      qi.addEventListener('input', () => { q = qi.value.trim(); aiRun++; aiBusy = false; paint(); });
+      qi.addEventListener('keydown', e => { if (e.key === 'Enter') qi.blur(); });
       sh.addEventListener('click', e => {
-        const ns = e.target.closest('[data-ns]');
-        if (ns) { status = ns.dataset.ns; sh.querySelector('#n-seg .thumb').style.transform = 'translateX(' + (status === 'wish' ? 100 : 0) + '%)'; sh.querySelectorAll('[data-ns]').forEach(b => b.classList.toggle('on', b === ns)); }
+        // 検索の結果・気になるギアから: 押すと「持っている」に入る
+        const rg = e.target.closest('[data-reg]');
+        if (rg) {
+          const id = rg.dataset.reg, w = byId(id);
+          if (w) { w.status = 'owned'; return finish(w, '持っているギアに入れました', () => { w.status = 'wish'; }); }
+          const f = FIND.concat(extra).find(x => x.id === id); if (!f) return;
+          const it = { id:'n' + (seq++), name:f.name, brand:f.ai ? '—' : B, cat:f.cat, type:f.type, cw:f.w, m:null, src:f.ai ? 'ai' : 'cat', fav:false, status:'owned', price:f.price, use:null };
+          normGear(it); S.gear.push(it);
+          return finish(it, '登録しました', () => { const k = S.gear.indexOf(it); if (k >= 0) S.gear.splice(k, 1); });
+        }
+        if (e.target.closest('[data-ai]')) {
+          const nm = queryText(q), run = ++aiRun; aiBusy = true; paint();
+          setTimeout(() => { if (run !== aiRun) return; aiBusy = false; aiDone.add(normQ(nm)); const it = aiGuess(nm, 'a' + extra.length); extra.push(it); paint();
+            const r = res.querySelector('[data-reg="'+it.id+'"]'); if (r) r.classList.add('flash'); }, 1300);
+          return;
+        }
+        if (e.target.closest('[data-manual]')) { const nm = queryText(q); setMode('manual'); if (nm && !name.value) { name.value = nm; sync(); } return; }
+        if (e.target.closest('[data-find]')) return setMode('find');
+        const aw = e.target.closest('[data-aswish]');
+        if (aw) { asWish = !asWish; aw.classList.toggle('on', asWish); aw.setAttribute('aria-pressed', asWish); return; }
         const wkb = e.target.closest('[data-wk]'); if (wkb) sh.querySelectorAll('[data-wk]').forEach(b2 => b2.classList.toggle('on', b2 === wkb));
         const nc = e.target.closest('[data-nc]');
         if (nc) { pickedCat = nc.dataset.nc; sh.querySelectorAll('[data-nc]').forEach(b => b.classList.toggle('on', b === nc)); sync(); }
         if (e.target.closest('[data-cam]')) openCamera(r => {
-          aiFilled = true;
+          aiFilled = true; setMode('manual');
           typeInto(sh.querySelector('#n-name'), r.name); typeInto(sh.querySelector('#n-brand'), r.brand); typeInto(sh.querySelector('#n-w'), String(r.w));
           ['#n-name', '#n-brand', '#n-w'].forEach(s => sh.querySelector(s).parentElement.classList.add('ai'));
           pickedCat = r.cat; sh.querySelectorAll('[data-nc]').forEach(b => b.classList.toggle('on', b.dataset.nc === r.cat));
@@ -1472,17 +1540,10 @@ function openNew(){
         const w = parseInt(sh.querySelector('#n-w').value, 10) || 0;
         const wk = (sh.querySelector('[data-wk].on') || {}).dataset ? sh.querySelector('[data-wk].on').dataset.wk : 'm';
         const it = { id:'n' + (seq++), name:name.value.trim(), brand:sh.querySelector('#n-brand').value.trim() || '—', cat:pickedCat, type:null,
-          cw:aiFilled || wk === 'cat' ? (w || null) : null, m:!aiFilled && wk === 'm' && w ? w : null, src:aiFilled ? 'ai' : (w && wk === 'cat' ? 'cat' : 'un'), fav:false, status, use:null };
+          cw:aiFilled || wk === 'cat' ? (w || null) : null, m:!aiFilled && wk === 'm' && w ? w : null, src:aiFilled ? 'ai' : (w && wk === 'cat' ? 'cat' : 'un'), fav:false, status:asWish ? 'wish' : 'owned', use:null };
         normGear(it);
         S.gear.push(it);
-        close();
-        UI.cat = null; UI.fav = false; UI.q = ''; $('#q').value = '';
-        refreshAll();
-        setTimeout(() => {
-          const r = document.querySelector('#g-list [data-open="'+it.id+'"]');
-          if (r) { r.scrollIntoView({ block:'center', behavior:'smooth' }); r.classList.add('flash'); }
-          toast(status === 'wish' ? '「気になるギア」に登録しました' : '登録しました');
-        }, 380);
+        finish(it, asWish ? '「気になる」に入れました' : '登録しました');
       };
     } });
 }
@@ -2232,10 +2293,7 @@ function openAddGear(s, l, opt){
           setTimeout(() => {
             if (run !== aiRun) return;
             aiBusy = false; aiDone.add(normQ(name));
-            // 近い種類のギアから、カテゴリと重さの見当をつける（試作のまね）
-            const pool = S.gear.concat(FIND); let near = null;
-            for (const t of name.split(/\s+/)) { near = pool.find(gearMatcher(t)); if (near) break; }
-            const it = { id:'a' + extra.length, name, cat:near ? near.cat : 'other', type:near ? near.type : null, w:near ? Math.max(10, Math.round(near.w * .9 / 5) * 5) : 200, price:null, ai:true };
+            const it = aiGuess(name, 'a' + extra.length);
             extra.push(it); cat = null; paint();
             const r = list.querySelector('[data-sel="'+it.id+'"]'); if (r) { r.classList.add('flash'); r.scrollIntoView({ block:'nearest' }); }
           }, 1300);
