@@ -302,6 +302,7 @@ input{font:inherit;color:inherit}
 .ck.on{background:var(--ink)}
 .ck.off{border-color:var(--faint);border-style:dashed}
 .fg.dim .nm{color:var(--mute)}
+.swipe + .swipe .fg.nock::before{left:20px}
 .fg.dim .lw2{color:var(--mute)}
 
 /* 写真 */
@@ -345,9 +346,14 @@ input{font:inherit;color:inherit}
 #ag-chips{padding:4px 20px 0}
 #ag-chips [data-agstar]{display:inline-flex;align-items:center;justify-content:center;padding:0 11px}
 .agmore{display:flex;padding:0 20px 10px}
-/* ギア詳細の上: 山行の持ち物から開いた時の「変更」 */
-.tripctx{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 20px;border-bottom:1px solid var(--hair)}
-.tripctx .small{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ギア詳細の下: 山行の持ち物から開いた時の「変更」 */
+.tripbar{flex:none;display:flex;align-items:center;gap:12px;padding:10px 16px calc(10px + var(--bottom)) 20px;border-top:1px solid var(--line);background:var(--paper)}
+.tripbar .small{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tripbar .btn{min-width:104px}
+/* 変更の画面 */
+.swnow{display:flex;align-items:baseline;gap:10px;padding:14px 20px 4px}
+.swnow b{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr .swd{color:var(--blue)}
 .agdest{flex:none;display:inline-flex;align-items:center;gap:2px;min-height:32px;padding:0 6px 0 10px;border:1px solid var(--line);font-size:12.5px;color:var(--ink);white-space:nowrap}
 .agdest .dn{display:inline-flex;transform:rotate(90deg);opacity:.6}
 .agdest.t-worn{border-color:var(--blue);color:var(--blue)}
@@ -772,11 +778,11 @@ const SEED = {
     g('r1','オネスジ 50（旧）','backpack','ザック',1680,'ok',{status:'retired',retiredAt:'2025-04'})
   ],
   lists: [
-    { id:'L1', minTemp:-2, photos:[], name:'テント泊 2泊3日', status:'plan', date:'2026-12-06', days:3, packed:['g1','g3','g5','g7','g13'], unused:[], items:[['g1',1],['g3',1],['g4',1],['g5',1],['g6',1],['g7',1],['g8',1],['g9',1],['g10',1],['g11',1],['g13',1],['g14',1],['g15',1],['g16',3],['g17',2],['g12',1]] },
-    { id:'L3', snow:true, minTemp:-8, photos:[], name:'雪の小屋泊 1泊', status:'plan', date:'2027-01-10', days:2, packed:[], unused:[], items:[['g3',1],['g5',1],['g9',1],['g13',1],['g14',1]] },
-    { id:'L2', baseM:1740, minTemp:8, photos:['ph1','ph2','ph3'], name:'日帰り ハイク', status:'done', date:'2026-10-12', days:1, packed:[], unused:['g16'], items:[['g5',1],['g10',1],['g13',1],['g14',1],['g16',1],['g17',1],['g12',1]] },
-    { id:'L4', minTemp:3, photos:['ph4','ph5'], name:'テント泊 1泊2日', status:'done', date:'2026-09-20', days:2, packed:[], unused:['g4','g6'], items:[['g1',1],['g3',1],['g4',1],['g5',1],['g6',1],['g7',1],['g8',1],['g10',1],['g13',1],['g14',1],['g16',2],['g17',1]] },
-    { id:'L5', minTemp:-6, photos:['ph6'], name:'冬の小屋泊', status:'done', date:'2026-02-08', days:2, packed:[], unused:[], items:[['g3',1],['g5',1],['g9',1],['g13',1],['g14',1]] }
+    { id:'L1', minTemp:-2, photos:[], name:'テント泊 2泊3日', status:'plan', date:'2026-12-06', days:3, unused:[], items:[['g1',1],['g3',1],['g4',1],['g5',1],['g6',1],['g7',1],['g8',1],['g9',1],['g10',1],['g11',1],['g13',1],['g14',1],['g15',1],['g16',3],['g17',2],['g12',1]] },
+    { id:'L3', snow:true, minTemp:-8, photos:[], name:'雪の小屋泊 1泊', status:'plan', date:'2027-01-10', days:2, unused:[], items:[['g3',1],['g5',1],['g9',1],['g13',1],['g14',1]] },
+    { id:'L2', baseM:1740, minTemp:8, photos:['ph1','ph2','ph3'], name:'日帰り ハイク', status:'done', date:'2026-10-12', days:1, unused:['g16'], items:[['g5',1],['g10',1],['g13',1],['g14',1],['g16',1],['g17',1],['g12',1]] },
+    { id:'L4', minTemp:3, photos:['ph4','ph5'], name:'テント泊 1泊2日', status:'done', date:'2026-09-20', days:2, unused:['g4','g6'], items:[['g1',1],['g3',1],['g4',1],['g5',1],['g6',1],['g7',1],['g8',1],['g10',1],['g13',1],['g14',1],['g16',2],['g17',1]] },
+    { id:'L5', minTemp:-6, photos:['ph6'], name:'冬の小屋泊', status:'done', date:'2026-02-08', days:2, unused:[], items:[['g3',1],['g5',1],['g9',1],['g13',1],['g14',1]] }
   ]
 };
 let S = JSON.parse(JSON.stringify(SEED));
@@ -1173,7 +1179,6 @@ function openDetail(id, backLabel, trip){
     const useRate = x.use ? Math.round(x.use[1] / x.use[0] * 100) : null;
     return nav(backLabel, x.name, '<button type="button" class="iconbtn" data-more aria-label="その他">'+icon('more', 24)+'</button>') +
       '<div class="scroll">'+
-        (inTrip ? '<div class="tripctx"><span class="small">'+esc(trip.l.name)+' の持ち物</span><button type="button" class="mini" data-swap>変更</button></div>' : '')+
         gearPhotos(x, true)+
         '<div class="dhead"><div class="label">'+c.en+' ・ '+c.label+'</div>'+
           '<div class="dname"><h2>'+esc(x.name)+'</h2>'+(x.status === 'wish' ? wishStar(x.name, 'data-unwish="'+x.id+'" style="margin-top:2px"', 24)
@@ -1195,12 +1200,14 @@ function openDetail(id, backLabel, trip){
         '<div class="btnrow"><button type="button" class="btn secondary block" data-edit>編集</button></div>'+
         reviewBlock(x, x.status !== 'wish')+
         gearPosts(x)+
-      '</div>';
+      '</div>'+
+      // 山行の持ち物から開いた時は、下にいつも「変更」（親指の届く所）
+      (inTrip ? '<div class="tripbar"><span class="small">'+esc(trip.l.name)+' の持ち物</span><button type="button" class="btn primary" data-swap>変更</button></div>' : '');
   }, backLabel);
   s._after = bindSlides;
   s._after(s);
   s.addEventListener('click', e => {
-    if (trip && e.target.closest('[data-swap]')) return openAddGear(trip.s, trip.l, { swap:id, after:() => pop() });
+    if (trip && e.target.closest('[data-swap]')) return openSwap(trip.s, trip.l, id);
     onDetailClick(e, s, id);
   });
 }
@@ -1725,7 +1732,6 @@ const WD = '日月火水木金土';
 const jpDate = d => { const x = dObj(d); return (x.getMonth() + 1) + '月' + x.getDate() + '日（' + WD[x.getDay()] + '）'; };
 const daysTxt = n => n <= 1 ? '日帰り' : (n - 1) + '泊' + n + '日';
 const leftTxt = d => { const n = daysLeft(d); return n > 1 ? 'あと ' + n + ' 日' : n === 1 ? 'あした' : n === 0 ? 'きょう' : '予定日を過ぎました'; };
-const packedCount = l => l.items.filter(it => (l.packed || []).includes(it[0])).length;
 const tripPosts = l => S.posts.filter(po => po.trip === l.id);
 function dblk(d, muted){
   const x = dObj(d);
@@ -1747,11 +1753,11 @@ function renderLists(){
   const next = plans[0];
   let hero = '';
   if (next) {
-    const nw = tripW(next), [n, u] = fmtW(nw.base), pc = packedCount(next), all = next.items.length;
+    const nw = tripW(next), [n, u] = fmtW(nw.base);
     hero = '<div class="hero" data-list="'+next.id+'"><div class="label">NEXT ・ '+leftTxt(next.date)+'</div>'+
       '<div class="hn">'+esc(next.name)+'</div><div class="small">'+jpDate(next.date)+' から '+daysTxt(next.days)+(next.minTemp != null ? ' ・ 想定最低気温 '+tTxt(next.minTemp) : '')+(next.snow ? ' ・ 雪' : '')+((visibleCold(next) || {}).level === 'warn' ? '<span class="coldtag">寒さ注意</span>' : '')+'</div>'+
       '<div class="hrow"><div><div class="small">ベースウェイト</div><span class="num" style="font-size:34px">'+n+'</span><span class="small"> '+u+'</span><div class="small">食料・水 '+wTxt(nw.cons)+'（パックウェイト '+wTxt(nw.pack)+'）・ '+listCount(next)+' 点</div></div>'+
-      '<div class="hp"><div class="small">パッキング '+pc+' / '+all+'</div><div class="pbar"><i style="width:'+(all ? pc / all * 100 : 0)+'%"></i></div></div></div></div>';
+      '</div></div>';
   }
   p.innerHTML = '<div class="scroll"><header class="bighead">'+CONTOUR+'<div class="titleRow"><div><div class="label">山行計画</div><h1 class="title">Trip</h1></div></div></header>'+
     (hero || '<div class="empty">次の山行の計画はまだありません。右下の ＋ から作りましょう。</div>')+
@@ -1822,7 +1828,7 @@ function openNewTrip(){
       b.onclick = () => {
         const src = from ? listById(from) : null;
         const l = { id:'L' + (seq++), name:name.value.trim(), status:'plan', date, days, minTemp:minT, snow, style:draft && !src ? draft.style : undefined,
-          items:src ? src.items.map(it => [it[0], it[1]]).filter(it => byId(it[0])) : draft ? draft.items.map(it => [it[0], it[1]]) : [], packed:[], unused:[], photos:[] };
+          items:src ? src.items.map(it => [it[0], it[1]]).filter(it => byId(it[0])) : draft ? draft.items.map(it => [it[0], it[1]]) : [], unused:[], photos:[] };
         S.lists.push(l); close(); renderLists();
         setTimeout(() => { openList(l.id); toast(src ? '「' + src.name + '」の持ち物をコピーしました' : draft ? 'たたき台を作りました' : '計画を作りました'); }, 350);
       };
@@ -1923,26 +1929,25 @@ function buildDraft(text){
 
 /* 山行の詳細 */
 function openList(lid){
-  let onlyLeft = false;
   const s = push(() => {
     const l = listById(lid); if (!l) return nav('Trip', '') + '<div class="scroll"><div class="empty">この計画は削除されました。</div></div>';
-    l.packed = l.packed || []; l.unused = l.unused || []; l.photos = l.photos || [];
+    l.unused = l.unused || []; l.photos = l.photos || [];
     const done = l.status === 'done';
     const tot = listTotal(l), [n, u] = fmtW(tot);
-    const items = l.items.filter(it => byId(it[0]) && (!onlyLeft || done || !l.packed.includes(it[0])));
+    const items = l.items.filter(it => byId(it[0]));
     const byCat = CATS.map(c => ({ c, its:items.filter(([gid]) => byId(gid).cat === c.id) })).filter(v => v.its.length);
     const catW = CATS.map(c => ({ c, w:l.items.filter(([gid]) => byId(gid) && byId(gid).cat === c.id).reduce((a, [gid, q]) => a + byId(gid).w * q, 0) })).filter(v => v.w).sort((a, b) => b.w - a.w);
-    const pc = packedCount(l), all = l.items.length;
     const tw = tripW(l), base = tw.base, [bn, bu] = fmtW(base), pack = tw.pack, [pn, pu] = fmtW(pack), worn = tw.worn, cons = tw.cons;
     const bdiff = tw.whole ? tw.base - tw.gearBase : 0;
     const posts = tripPosts(l);
     const rowOf = ([gid, q]) => {
-        const x = byId(gid), packed = l.packed.includes(gid), unused = l.unused.includes(gid);
+        const x = byId(gid), unused = l.unused.includes(gid);
+        // 丸は、完了した山行の「使った／使わなかった」だけ（計画中のパッキングの丸はやめた）
         const ck = done
           ? '<button type="button" class="ck'+(unused ? ' off' : ' on')+'" data-unused="'+gid+'" aria-label="使った・使わなかった">'+(unused ? icon('minus', 14, 'var(--mute)') : icon('check', 14, 'var(--paper)'))+'</button>'
-          : '<button type="button" class="ck'+(packed ? ' on' : '')+'" data-pack="'+gid+'" aria-label="パッキング済み">'+(packed ? icon('check', 14, 'var(--paper)') : '')+'</button>';
-        const dim = done ? unused : packed;
-        return '<div class="swipe" data-row="'+gid+'"><div class="acts"><button type="button" class="mv" data-mv="'+gid+'">移動</button><button type="button" class="del" data-rm="'+gid+'">外す</button></div><div class="fg'+(dim ? ' dim' : '')+'">'+ck+
+          : '';
+        const dim = done && unused;
+        return '<div class="swipe" data-row="'+gid+'"><div class="acts"><button type="button" class="mv" data-mv="'+gid+'">移動</button><button type="button" class="del" data-rm="'+gid+'">外す</button></div><div class="fg'+(dim ? ' dim' : '')+(done ? '' : ' nock')+'">'+ck+
           '<div class="rm" data-open="'+gid+'"><div class="nm">'+esc(x.name)+'</div><div class="small">'+wTxt(x.w)+(q > 1 ? ' × ' + q : '')+(x.status === 'wish' ? '<span class="wst" role="img" aria-label="気になる">'+icon('star_on', 12, 'var(--mute)')+'</span>' : '')+(done && unused ? ' ・ 使わなかった' : '')+'</div></div>'+
           (done ? '' : '<div class="step"><button type="button" data-q="-1" data-g="'+gid+'" aria-label="減らす">'+icon('minus', 16)+'</button><span class="q">'+q+'</span><button type="button" data-q="1" data-g="'+gid+'" aria-label="増やす">'+icon('plus', 16)+'</button></div>')+
           '<span class="lw2 num" style="font-size:15px">'+wTxt(x.w * q)+'</span></div></div>';
@@ -1954,7 +1959,7 @@ function openList(lid){
         ? CATS.map(c => ({ c, its:its.filter(([gid]) => byId(gid).cat === c.id) })).filter(v => v.its.length).map(v => '<div class="sec sub"><span class="h">'+v.c.label+'</span><span class="label">'+v.c.en+'</span></div>'+v.its.map(rowOf).join('')).join('')
         : its.map(rowOf).join('');
       return '<div class="tgroup" data-group="'+tg+'"><div class="thead"><b>'+label+'</b><span class="small">'+its.length+' 点</span><span class="num">'+wTxt(sumBy(l, t => t === tg))+'</span></div>'+
-        (inner || '<div class="tempty">'+(onlyLeft && !done ? 'ここは全部パッキングできました' : empty)+'</div>')+'</div>';
+        (inner || '<div class="tempty">'+empty+'</div>')+'</div>';
     }).join('');
     return nav('Trip', l.name, '<button type="button" class="iconbtn" data-tmore aria-label="その他">'+icon('more', 24)+'</button>') + '<div class="scroll">'+
       '<div class="dhead"><div class="label">'+(done ? 'DONE' : 'PLAN ・ ' + leftTxt(l.date))+'</div>'+
@@ -1977,8 +1982,7 @@ function openList(lid){
       '<div class="legend">'+catW.slice(0, 4).map((v, i) => '<span><i style="background:'+BAR[i]+'"></i>'+v.c.label+' '+wTxt(v.w)+'</span>').join('')+(catW.length > 4 ? '<span>ほか '+(catW.length - 4)+'</span>' : '')+'</div>'+
       (done ? '<div class="packhead"><span class="small">使わなかったギア <b class="num" style="font-size:15px;color:var(--ink)">'+l.unused.length+'</b> 点。丸を押すと切り替えられます</span></div>'
         : packCheckCard(l)+'<div class="ghead" style="padding-top:22px"><b>持ち物</b><span class="label">ITEMS</span></div>'+
-          '<div class="packhead" style="padding-top:6px"><div style="flex:1"><div class="small">パッキング <b class="num" style="font-size:15px;color:var(--ink)" id="pc">'+pc+'</b> / '+all+'</div><div class="pbar"><i style="width:'+(all ? pc / all * 100 : 0)+'%"></i></div></div>'+
-          '<button type="button" class="chip'+(onlyLeft ? ' on' : '')+'" data-left>まだのものだけ</button></div>')+
+          '')+
       (l.items.length ? rows : '<div class="empty">まだギアがありません。右下の ＋ から選ぶか、前の山行からコピーできます。</div>')+
       (done ? '<div class="ghead" style="margin-top:10px"><b>この山行の投稿</b><span class="label">POSTS</span></div>'+
           (posts.length ? posts.map(po => '<div class="mpost" data-openpost="'+po.id+'"><div class="mp-h"><span class="label">'+po.date+'</span><b>'+esc(po.list)+'</b></div><div class="pfoot"><p>'+esc(po.text)+'</p>'+likeBtn(po)+'</div></div>').join('')
@@ -1993,20 +1997,11 @@ function openList(lid){
   });
   s._after = sc => sc.querySelectorAll('.swipe').forEach(rowSwipe);
   s._after(s);
-  s.addEventListener('click', e => onListClick(e, s, lid, v => { onlyLeft = v === undefined ? !onlyLeft : v; s._render(); }));
+  s.addEventListener('click', e => onListClick(e, s, lid));
 }
-async function onListClick(e, s, lid, setLeft){
+async function onListClick(e, s, lid){
   const l = listById(lid); if (!l) return;
   if (postClick(e, l.name.length > 8 ? '戻る' : l.name)) return;
-  const pk = e.target.closest('[data-pack]');
-  if (pk) {
-    const id = pk.dataset.pack, i = l.packed.indexOf(id);
-    i >= 0 ? l.packed.splice(i, 1) : l.packed.push(id);
-    s._render(); renderLists();
-    const b = s.querySelector('[data-pack="'+id+'"]'); if (b) b.classList.add('pop');
-    if (l.items.length && packedCount(l) === l.items.length) toast('パッキング完了。いってらっしゃい');
-    return;
-  }
   const un = e.target.closest('[data-unused]');
   if (un) {
     const id = un.dataset.unused, i = l.unused.indexOf(id);
@@ -2015,7 +2010,6 @@ async function onListClick(e, s, lid, setLeft){
     const b = s.querySelector('[data-unused="'+id+'"]'); if (b) b.classList.add('pop');
     return;
   }
-  if (e.target.closest('[data-left]')) return setLeft();
   if (e.target.closest('[data-temp]')) return openTempSheet(l, () => { s._render(); renderLists(); });
   if (e.target.closest('[data-snow]')) { l.snow = !l.snow; s._render(); renderLists(); const b = s.querySelector('[data-snow]'); if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } toast(l.snow ? '雪あり' : '雪なし'); return; }
   const cg = e.target.closest('[data-coldg]'); if (cg) return openDetail(cg.dataset.coldg, '戻る');
@@ -2125,7 +2119,7 @@ async function onListClick(e, s, lid, setLeft){
   }
 }
 function copyTrip(l){
-  const n = { id:'L' + (seq++), name:l.name, status:'plan', date:'2026-12-12', days:l.days, minTemp:l.minTemp, items:l.items.map(it => [it[0], it[1]]), packed:[], unused:[], photos:[] };
+  const n = { id:'L' + (seq++), name:l.name, status:'plan', date:'2026-12-12', days:l.days, minTemp:l.minTemp, items:l.items.map(it => [it[0], it[1]]), unused:[], photos:[] };
   S.lists.push(n); refreshAll();
   setTimeout(() => { openList(n.id); toast('持ち物をコピーして計画を作りました'); }, 200);
 }
@@ -2163,7 +2157,7 @@ function openFinish(s, l){
       sh.querySelector('[data-r]').onclick = async () => {
         l.rec = tripW(l);   // 完了した時の重さを記録（実測を優先、無いギアはカタログ値）
         l.status = 'done'; if (daysLeft(l.date) > 0) l.date = '2026-11-25';
-        l.unused = [...unused]; l.packed = [];
+        l.unused = [...unused];
         l.items.forEach(([gid]) => { const x = byId(gid); if (!x) return; x.use = x.use || [0, 0]; x.use[0]++; if (!unused.has(gid)) x.use[1]++; });
         close(); refreshAll();
         const go = await dialog('山行を記録しました', 'このまま投稿しますか？ 持っていったギアと重さは自動で入ります。', [{ label:'あとで', value:false }, { label:'投稿する', value:true, bold:true }]);
@@ -2226,28 +2220,92 @@ const FIND = [
   ['シモバシラ スパイク','safety','チェーンスパイク',340,6000], ['ホタルビ 200','light','ヘッドランプ',60,4500],
   ['サワネ フィルター','water','浄水器',65,5500], ['アサモヤ グラス','small','サングラス',28,9000], ['イワネ ポール 2本','other','ポール',420,16000]
 ].map(([name, cat, type, w, price], i) => ({ id:'f' + i, name, cat, type, w, price }));
+// まだ登録していない持っていないギア（見本・AI で見つけた物）は、「気になる」に登録してから使う
+function registerFound(f){
+  const it = { id:'n' + (seq++), name:f.name, brand:f.ai ? '—' : B, cat:f.cat, type:f.type, cw:f.w, m:null, src:f.ai ? 'ai' : 'cat', fav:false, status:'wish', price:f.price, use:null };
+  normGear(it); S.gear.push(it); return it;
+}
+// 変更: 山行の持ち物のギアを、別のギアに入れ替える画面（ギア詳細の下の「変更」から）。
+// 初めは同じカテゴリの一覧（持っている／気になる／持っていないギア）。言葉を打つと、全部のカテゴリから探す。
+// 行を押すと入れ替えて山行の画面に戻る（個数と、この山行だけの数え方は引き継ぐ。元に戻せる）
+function openSwap(ts, l, oldId){
+  const old = byId(oldId); if (!old) return;
+  const c = CAT[old.cat], extra = [], aiDone = new Set();
+  let q = '', aiBusy = false, aiRun = 0;
+  const row = x => '<div class="gr" data-pick="'+x.id+'"><span class="gi">'+icon(x.cat, 22, 'var(--ink)', x.status !== 'owned')+'</span>'+
+    '<span class="gt">'+esc(x.name)+(x.status === 'wish' || x.fav ? '<span class="wst" role="img" aria-label="'+(x.status === 'wish' ? '気になる' : 'お気に入り')+'">'+icon('star_on', 13, 'var(--ink)')+'</span>' : '')+(x.ai ? '<span class="badge b-ai">AI推定</span>' : '')+
+    '<small>'+(x.type ? esc(x.type) + ' ・ ' : '')+wTxt(x.w)+(x.status !== 'owned' && x.price != null ? '　' + yen(x.price) : '')+'</small></span>'+
+    '<span class="gv num swd">'+delta(Math.round(x.w - old.w))+'</span></div>';
+  const sec = (t, en, n) => '<div class="sec"><span class="h">'+t+'</span><span class="label">'+en+'</span><span class="ss">'+n+' 点</span></div>';
+  const listHtml = () => {
+    const m = q ? gearMatcher(q) : x => x.cat === old.cat;
+    const inList = new Set(l.items.map(i => i[0]));
+    const pool = S.gear.filter(x => !inList.has(x.id) && m(x));
+    const own = pool.filter(x => x.status === 'owned'), wish = pool.filter(x => x.status === 'wish');
+    const fo = FIND.concat(extra).filter(f => !S.gear.some(x => x.name === f.name) && m(f));
+    let h = (own.length ? sec('持っている', 'OWNED', own.length)+own.map(row).join('') : '')+
+      (wish.length ? sec('気になる', 'WISH', wish.length)+wish.map(row).join('') : '')+
+      (fo.length ? sec('持っていないギア', 'SEARCH', fo.length)+fo.map(row).join('') : '');
+    if (!h) h = '<div class="empty">'+(q ? '見つかりませんでした。' : 'ほかに' + c.label + 'のギアはありません。上の検索から探せます。')+'</div>';
+    // 見本に無い製品は、名前から AI に調べてもらう
+    const name = queryText(q);
+    if (name && !aiDone.has(normQ(name)) && !S.gear.concat(FIND, extra).some(x => normQ(x.name) === normQ(name)))
+      h += aiBusy ? '<div class="loading" style="padding:14px 20px"><span class="spin"></span>AI が調べています…</div>'
+        : '<div class="agmore" style="padding-top:12px"><button type="button" class="mini" data-ai>'+icon('ai', 15)+'「'+esc(name)+'」を AI で調べる</button></div>';
+    return h + '<div style="height:40px"></div>';
+  };
+  const s = push(() => nav('戻る', c.label) + '<div class="scroll">'+
+    '<div class="dhead" style="padding-bottom:0"><div class="label">CHANGE ・ '+c.en+'</div><h2 style="font-family:var(--serif);font-weight:900;font-size:22px;margin:4px 0 0">'+c.label+'</h2></div>'+
+    '<div class="swnow"><span class="small">今</span><b>'+esc(old.name)+'</b><span class="num">'+wTxt(old.w)+'</span></div>'+
+    '<div class="searchRow" style="margin:6px 20px 0"><label class="search">'+icon('search', 18, 'var(--mute)')+'<input id="sw-q" type="search" enterkeyhint="search" placeholder="'+Q_HINT+'" autocomplete="off"></label></div>'+
+    '<div id="sw-list">'+listHtml()+'</div></div>');
+  const paint = () => { const ls = s.querySelector('#sw-list'); if (ls) ls.innerHTML = listHtml(); };
+  s._after = sc => { const qi = sc.querySelector('#sw-q'); if (!qi) return; qi.value = q;
+    qi.addEventListener('input', () => { q = qi.value.trim(); aiRun++; aiBusy = false; paint(); });
+    qi.addEventListener('keydown', e => { if (e.key === 'Enter') qi.blur(); }); };
+  s._after(s);
+  const doSwap = id => {
+    const f = FIND.concat(extra).find(x => x.id === id), made = f ? registerFound(f) : null, gid = made ? made.id : id;
+    const i = l.items.findIndex(it => it[0] === oldId); if (i < 0) return pop();
+    const keep = { items:l.items.map(it => it.slice()), wtag:Object.assign({}, l.wtag || {}) };
+    l.items[i] = [gid, l.items[i][1]];
+    if (l.wtag && l.wtag[oldId]) { if (l.wtag[oldId] !== defaultTag(byId(gid))) l.wtag[gid] = l.wtag[oldId]; delete l.wtag[oldId]; }
+    while (stack.length > 1 && stack[stack.length - 1] !== ts) pop();   // 山行の画面まで戻る
+    refreshAll();
+    setTimeout(() => { const r = ts.querySelector('[data-row="'+gid+'"] .fg'); if (r) { r.classList.add('flash'); r.scrollIntoView({ block:'center', behavior:'smooth' }); } }, 480);
+    toast('「' + byId(gid).name + '」に変更しました', '元に戻す', () => {
+      l.items = keep.items; l.wtag = keep.wtag;
+      if (made) { const k = S.gear.indexOf(made); if (k >= 0) S.gear.splice(k, 1); }
+      refreshAll();
+    });
+  };
+  s.addEventListener('click', e => {
+    const pk = e.target.closest('[data-pick]'); if (pk) return doSwap(pk.dataset.pick);
+    if (e.target.closest('[data-ai]')) {
+      const nm = queryText(q), run = ++aiRun; aiBusy = true; paint();
+      setTimeout(() => { if (run !== aiRun) return; aiBusy = false; aiDone.add(normQ(nm)); const it = aiGuess(nm, 'a' + extra.length); extra.push(it); paint();
+        const r = s.querySelector('[data-pick="'+it.id+'"]'); if (r) r.classList.add('flash'); }, 1300);
+    }
+  });
+}
 // ギアを追加: 持っている／持っていない を上で切り替えて、まとめて選ぶ。選んだ印は切り替えても残る。
 // 星は同じ場所に出す: 持っている側の ★＝お気に入り、持っていない側の ★＝気になる。★ のチップで、今見ている側の星だけに絞る。
 // 持っていない側は、自分の「気になる」と、持っていないギアの検索（見本・AI）を合わせた物。検索の言葉とカテゴリは両方で共通
-// opt.swap＝入れ替えたいギアの id: 同じ選び方で 1 つ選ぶと、その場で入れ替える（初めは同じカテゴリに絞る・今のギアとの重さの差を出す）
-function openAddGear(s, l, opt){
-  opt = opt || {};
-  const swap = opt.swap ? byId(opt.swap) : null;
+function openAddGear(s, l){
   const inList = new Set(l.items.map(i => i[0]));
   const mine = { owned:S.gear.filter(x => x.status === 'owned' && !inList.has(x.id)), wish:S.gear.filter(x => x.status === 'wish' && !inList.has(x.id)) };
   const extra = [];   // 「AI で調べる」で見つけた物（このシートを開いている間だけ）
   const itemsOf = k => k === 'not' ? mine.wish.concat(FIND.concat(extra).filter(f => !S.gear.some(x => x.name === f.name))) : mine.owned;
   const SEGS = [['owned', '持っている'], ['not', '持っていない']];
-  const sel = new Set(), aiDone = new Set(); let seg = 'owned', q = '', cat = swap ? swap.cat : null, starOnly = false, aiBusy = false, aiRun = 0;
+  const sel = new Set(), aiDone = new Set(); let seg = 'owned', q = '', cat = null, starOnly = false, aiBusy = false, aiRun = 0;
   const starred = x => x.status === 'wish' || !!x.fav;   // 持っている＝お気に入り、持っていない＝気になる
   const hits = (k, anyCat) => { const m = gearMatcher(q); return itemsOf(k).filter(x => (anyCat || ((!cat || x.cat === cat) && (!starOnly || starred(x)))) && m(x)); };
   // 入れる先（ベース／食料・水／行動着）。選んだ行に出す。初めはそのギアのいつもの数え方、押すと変えられる
   const dest = new Map();
   const tagOf = x => dest.get(x.id) || (l.wtag || {})[x.id] || defaultTag(x);
-  const row = x => (swap ? '<div class="gr" data-pick="'+x.id+'">' : '<div class="gr" data-sel="'+x.id+'"><span class="chk'+(sel.has(x.id) ? ' on' : '')+'">'+(sel.has(x.id) ? icon('check', 16, 'var(--paper)') : '')+'</span>')+
+  const row = x => '<div class="gr" data-sel="'+x.id+'"><span class="chk'+(sel.has(x.id) ? ' on' : '')+'">'+(sel.has(x.id) ? icon('check', 16, 'var(--paper)') : '')+'</span>'+
     '<span class="gt">'+esc(x.name)+(starred(x) ? '<span class="wst" role="img" aria-label="'+(x.status === 'wish' ? '気になる' : 'お気に入り')+'">'+icon('star_on', 13, 'var(--ink)')+'</span>' : '')+(x.ai ? '<span class="badge b-ai">AI推定</span>' : '')+'<small>'+(x.type ? esc(x.type) + ' ・ ' : '')+wTxt(x.w)+(seg !== 'owned' && x.price != null ? '　' + yen(x.price) : '')+'</small></span>'+
-    (swap ? '<span class="gv num" style="color:var(--blue)">'+delta(Math.round(x.w - swap.w))+'</span>'
-      : sel.has(x.id) ? '<button type="button" class="agdest t-'+tagOf(x)+'" data-dest="'+x.id+'" aria-label="入れる先を変える">'+WTAG[tagOf(x)]+'<span class="dn">'+icon('chev', 12)+'</span></button>' : '')+'</div>';
+    (sel.has(x.id) ? '<button type="button" class="agdest t-'+tagOf(x)+'" data-dest="'+x.id+'" aria-label="入れる先を変える">'+WTAG[tagOf(x)]+'<span class="dn">'+icon('chev', 12)+'</span></button>' : '')+'</div>';
   const chipsHtml = () => { const all = itemsOf(seg), cs = CATS.filter(c => all.some(x => x.cat === c.id));
     if (!all.length) return '';
     return '<button type="button" class="chip'+(starOnly ? ' on' : '')+'" data-agstar aria-pressed="'+starOnly+'" aria-label="'+(seg === 'owned' ? 'お気に入りだけ' : '気になるだけ')+'">'+icon('star_on', 14)+'</button>'+
@@ -2259,7 +2317,7 @@ function openAddGear(s, l, opt){
     if (!its.length) {
       if (!q && !cat) h = '<div class="empty">'+(starOnly ? (seg === 'owned' ? 'お気に入りはありません。' : '気になるギアはありません。') : '追加できるギアがありません。')+'</div>';
       else { const m = gearMatcher(q), n = seg === 'not' ? 0 : itemsOf('not').filter(x => (!cat || x.cat === cat) && m(x)).length;   // 持っているギアに無ければ、同じ言葉・同じカテゴリのまま「持っていない」へ
-        h = '<div class="empty" style="padding-bottom:12px">'+(swap && seg === 'owned' && !q && !starOnly ? 'この山行に入れていない同じカテゴリのギアを、ほかに持っていません。' : '見つかりませんでした。')+'</div>'+
+        h = '<div class="empty" style="padding-bottom:12px">見つかりませんでした。</div>'+
           (seg === 'not' ? '' : '<div class="agmore"><button type="button" class="mini" data-tofind>'+icon('search', 15)+'持っていないギアから探す'+(n ? '（' + n + '）' : '')+'</button></div>'); }
     }
     // 見本に無い製品は、名前から AI に調べてもらう
@@ -2268,34 +2326,15 @@ function openAddGear(s, l, opt){
         : '<div class="agmore"><button type="button" class="mini" data-ai>'+icon('ai', 15)+'「'+esc(name)+'」を AI で調べる</button></div>';
     return h;
   };
-  openSheet({ title:swap ? 'ギアを変更' : 'ギアを追加', right:swap ? undefined : '追加', tall:true,
+  openSheet({ title:'ギアを追加', right:'追加', tall:true,
     body:'<div class="agtop"><div class="segc" id="ag-seg"><i class="thumb" style="width:50%"></i>'+
         SEGS.map(([k, t]) => '<button type="button" class="'+(k === seg ? 'on' : '')+'" data-seg="'+k+'">'+t+'<small class="num"></small></button>').join('')+'</div>'+
       '<div class="searchRow"><label class="search">'+icon('search', 18, 'var(--mute)')+'<input id="ag-q" type="search" enterkeyhint="search" placeholder="'+Q_HINT+'" autocomplete="off"></label></div></div>'+
-      (swap ? '<p class="hint" style="padding:6px 20px 2px">今 '+esc(swap.name)+' ・ '+wTxt(swap.w)+'</p>' : '')+
       '<div class="chips" id="ag-chips"></div><div id="ag-list"></div>',
     onMount:(sh, close) => {
       const b = sh.querySelector('[data-r]'), list = sh.querySelector('#ag-list'), chips = sh.querySelector('#ag-chips'), qi = sh.querySelector('#ag-q'), body = sh.querySelector('.sbody');
       const sync = () => { if (!b) return; b.disabled = !sel.size; b.textContent = sel.size ? 'Add ' + sel.size : 'Add'; };
-      // まだ登録していない持っていないギア（見本・AI で見つけた物）は、「気になる」に登録してから使う
-      const register = f => { const it = { id:'n' + (seq++), name:f.name, brand:f.ai ? '—' : B, cat:f.cat, type:f.type, cw:f.w, m:null, src:f.ai ? 'ai' : 'cat', fav:false, status:'wish', price:f.price, use:null }; normGear(it); S.gear.push(it); return it; };
-      // 変更: 選んだギアと入れ替える（個数と、この山行だけの数え方は引き継ぐ。パッキングの印は外す）
-      const doSwap = id => {
-        const f = FIND.concat(extra).find(x => x.id === id), made = f ? register(f) : null, gid = made ? made.id : id;
-        const i = l.items.findIndex(it => it[0] === swap.id); if (i < 0) return close();
-        const keep = { items:l.items.map(it => it.slice()), packed:(l.packed || []).slice(), wtag:Object.assign({}, l.wtag || {}) };
-        l.items[i] = [gid, l.items[i][1]];
-        l.packed = (l.packed || []).filter(v => v !== swap.id);
-        if (l.wtag && l.wtag[swap.id]) { if (l.wtag[swap.id] !== defaultTag(byId(gid))) l.wtag[gid] = l.wtag[swap.id]; delete l.wtag[swap.id]; }
-        close(); if (opt.after) opt.after();
-        refreshAll();
-        setTimeout(() => { const r = s.querySelector('[data-row="'+gid+'"] .fg'); if (r) { r.classList.add('flash'); r.scrollIntoView({ block:'center', behavior:'smooth' }); } }, 450);
-        toast('「' + byId(gid).name + '」に変更しました', '元に戻す', () => {
-          l.items = keep.items; l.packed = keep.packed; l.wtag = keep.wtag;
-          if (made) { const k = S.gear.indexOf(made); if (k >= 0) S.gear.splice(k, 1); }
-          refreshAll();
-        });
-      };
+      const register = registerFound;
       const paintRow = id => { const r = list.querySelector('[data-sel="'+id+'"]'), x = itemsOf(seg).find(v => v.id === id); if (r && x) r.outerHTML = row(x); };
       const chooseDest = async id => {
         const x = itemsOf(seg).find(v => v.id === id); if (!x) return;
@@ -2335,7 +2374,6 @@ function openAddGear(s, l, opt){
           }, 1300);
           return;
         }
-        const pk = e.target.closest('[data-pick]'); if (pk) return doSwap(pk.dataset.pick);
         const dd = e.target.closest('[data-dest]'); if (dd) return void chooseDest(dd.dataset.dest);
         const r = e.target.closest('[data-sel]'); if (!r) return;
         const id = r.dataset.sel; sel.has(id) ? sel.delete(id) : sel.add(id);
@@ -2670,7 +2708,7 @@ function openRate(afterTrip){
     body:(afterTrip ? '<p style="text-align:center;font-family:var(--serif);font-weight:700;font-size:16px;margin:8px 0 0">山行おつかれさまでした</p>' : '')+
       '<p class="hint" style="text-align:center;margin:6px 0 2px">Google Play に公開されます</p>'+
       '<div class="rstars">'+[1, 2, 3, 4, 5].map(n => '<button type="button" data-st="'+n+'" aria-label="星 '+n+'">'+icon('star', 38, 'var(--faint)')+'</button>').join('')+'</div>'+
-      '<label class="field"><span>ひとこと（任意）</span><textarea id="r-text" rows="3" placeholder="例: パッキングのチェックが便利"></textarea></label>'+
+      '<label class="field"><span>ひとこと（任意）</span><textarea id="r-text" rows="3" placeholder="例: 重さの比べ方が分かりやすい"></textarea></label>'+
       '',
     onMount:(sh, close) => {
       const b = sh.querySelector('[data-r]'); b.disabled = true;
