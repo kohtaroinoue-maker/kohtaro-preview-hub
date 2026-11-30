@@ -339,6 +339,9 @@ input{font:inherit;color:inherit}
 #ag-chips{padding:4px 20px 0}
 #ag-chips [data-agstar]{display:inline-flex;align-items:center;justify-content:center;padding:0 11px}
 .agmore{display:flex;padding:0 20px 10px}
+/* ギア詳細の上: 山行の持ち物から開いた時の「変更」 */
+.tripctx{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 20px;border-bottom:1px solid var(--hair)}
+.tripctx .small{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .agdest{flex:none;display:inline-flex;align-items:center;gap:2px;min-height:32px;padding:0 6px 0 10px;border:1px solid var(--line);font-size:12.5px;color:var(--ink);white-space:nowrap}
 .agdest .dn{display:inline-flex;transform:rotate(90deg);opacity:.6}
 .agdest.t-worn{border-color:var(--blue);color:var(--blue)}
@@ -1123,16 +1126,20 @@ function onGearClick(e){
 }
 
 /* ---------- ギア詳細（2層: 最初は大事なことだけ、深い情報は一段奥） ---------- */
-function openDetail(id, backLabel){
+// trip＝{ s, l }: 山行の持ち物の行から開いた時。計画中の山行なら、上に「変更」（別のギアに入れ替える）を出す
+function openDetail(id, backLabel, trip){
   const s = push(sc => {
     const x = byId(id);
     if (!x) return nav(backLabel, '') + '<div class="scroll"><div class="empty">このギアは削除されました。</div></div>';
+    const inTrip = trip && trip.l.status !== 'done' && trip.l.items.some(it => it[0] === id);
     const [n, u] = fmtW(x.w), c = CAT[x.cat];
     const idx = STATUS.findIndex(t => t[0] === x.status);
     const ag = x.status === 'wish' ? wishAgainst(x) : null;
     const useRate = x.use ? Math.round(x.use[1] / x.use[0] * 100) : null;
     return nav(backLabel, x.name, '<button type="button" class="iconbtn" data-more aria-label="その他">'+icon('more', 24)+'</button>') +
-      '<div class="scroll">'+gearPhotos(x, true)+
+      '<div class="scroll">'+
+        (inTrip ? '<div class="tripctx"><span class="small">'+esc(trip.l.name)+' の持ち物</span><button type="button" class="mini" data-swap>変更</button></div>' : '')+
+        gearPhotos(x, true)+
         '<div class="dhead"><div class="label">'+c.en+' ・ '+c.label+'</div>'+
           '<div class="dname"><h2>'+esc(x.name)+'</h2>'+(x.status === 'wish' ? wishStar(x.name, 'data-unwish="'+x.id+'" style="margin-top:2px"', 24)
             : '<button type="button" class="star" data-fav="'+x.id+'" aria-label="お気に入り" style="margin-top:2px">'+icon(x.fav ? 'star_on' : 'star', 24, x.fav ? 'var(--ink)' : 'var(--faint)')+'</button>')+'</div>'+
@@ -1157,7 +1164,10 @@ function openDetail(id, backLabel){
   }, backLabel);
   s._after = bindSlides;
   s._after(s);
-  s.addEventListener('click', e => onDetailClick(e, s, id));
+  s.addEventListener('click', e => {
+    if (trip && e.target.closest('[data-swap]')) return openAddGear(trip.s, trip.l, { swap:id, after:() => pop() });
+    onDetailClick(e, s, id);
+  });
 }
 // 運営が選んだ代表写真（ギア名 → [投稿ID, 写真ID]）。無ければタグ付き写真の一番新しいもの
 const REP_PHOTO = { 'ホタルビ 400':['O1','ph7'], 'オネスジ 40':['P1','ph1'] };
@@ -1999,7 +2009,7 @@ async function onListClick(e, s, lid, setLeft){
     return;
   }
   const rm = e.target.closest('[data-rm]'); if (rm) return removeFromList(s, l, rm.dataset.rm);
-  const o = e.target.closest('[data-open]'); if (o) return openDetail(o.dataset.open, '戻る');
+  const o = e.target.closest('[data-open]'); if (o) return openDetail(o.dataset.open, '戻る', { s, l });
   if (e.target.closest('[data-addgear]')) return openAddGear(s, l);
   if (e.target.closest('[data-done]')) return openFinish(s, l);
   if (e.target.closest('[data-tpost]')) return openPost(l.id);
@@ -2122,21 +2132,25 @@ const FIND = [
 // ギアを追加: 持っている／持っていない を上で切り替えて、まとめて選ぶ。選んだ印は切り替えても残る。
 // 星は同じ場所に出す: 持っている側の ★＝お気に入り、持っていない側の ★＝気になる。★ のチップで、今見ている側の星だけに絞る。
 // 持っていない側は、自分の「気になる」と、持っていないギアの検索（見本・AI）を合わせた物。検索の言葉とカテゴリは両方で共通
-function openAddGear(s, l){
+// opt.swap＝入れ替えたいギアの id: 同じ選び方で 1 つ選ぶと、その場で入れ替える（初めは同じカテゴリに絞る・今のギアとの重さの差を出す）
+function openAddGear(s, l, opt){
+  opt = opt || {};
+  const swap = opt.swap ? byId(opt.swap) : null;
   const inList = new Set(l.items.map(i => i[0]));
   const mine = { owned:S.gear.filter(x => x.status === 'owned' && !inList.has(x.id)), wish:S.gear.filter(x => x.status === 'wish' && !inList.has(x.id)) };
   const extra = [];   // 「AI で調べる」で見つけた物（このシートを開いている間だけ）
   const itemsOf = k => k === 'not' ? mine.wish.concat(FIND.concat(extra).filter(f => !S.gear.some(x => x.name === f.name))) : mine.owned;
   const SEGS = [['owned', '持っている'], ['not', '持っていない']];
-  const sel = new Set(), aiDone = new Set(); let seg = 'owned', q = '', cat = null, starOnly = false, aiBusy = false, aiRun = 0;
+  const sel = new Set(), aiDone = new Set(); let seg = 'owned', q = '', cat = swap ? swap.cat : null, starOnly = false, aiBusy = false, aiRun = 0;
   const starred = x => x.status === 'wish' || !!x.fav;   // 持っている＝お気に入り、持っていない＝気になる
   const hits = (k, anyCat) => { const m = gearMatcher(q); return itemsOf(k).filter(x => (anyCat || ((!cat || x.cat === cat) && (!starOnly || starred(x)))) && m(x)); };
   // 入れる先（ベース／食料・水／行動着）。選んだ行に出す。初めはそのギアのいつもの数え方、押すと変えられる
   const dest = new Map();
   const tagOf = x => dest.get(x.id) || (l.wtag || {})[x.id] || defaultTag(x);
-  const row = x => '<div class="gr" data-sel="'+x.id+'"><span class="chk'+(sel.has(x.id) ? ' on' : '')+'">'+(sel.has(x.id) ? icon('check', 16, 'var(--paper)') : '')+'</span>'+
+  const row = x => (swap ? '<div class="gr" data-pick="'+x.id+'">' : '<div class="gr" data-sel="'+x.id+'"><span class="chk'+(sel.has(x.id) ? ' on' : '')+'">'+(sel.has(x.id) ? icon('check', 16, 'var(--paper)') : '')+'</span>')+
     '<span class="gt">'+esc(x.name)+(starred(x) ? '<span class="wst" role="img" aria-label="'+(x.status === 'wish' ? '気になる' : 'お気に入り')+'">'+icon('star_on', 13, 'var(--ink)')+'</span>' : '')+(x.ai ? '<span class="badge b-ai">AI推定</span>' : '')+'<small>'+(x.type ? esc(x.type) + ' ・ ' : '')+wTxt(x.w)+(seg !== 'owned' && x.price != null ? '　' + yen(x.price) : '')+'</small></span>'+
-    (sel.has(x.id) ? '<button type="button" class="agdest t-'+tagOf(x)+'" data-dest="'+x.id+'" aria-label="入れる先を変える">'+WTAG[tagOf(x)]+'<span class="dn">'+icon('chev', 12)+'</span></button>' : '')+'</div>';
+    (swap ? '<span class="gv num" style="color:var(--blue)">'+delta(Math.round(x.w - swap.w))+'</span>'
+      : sel.has(x.id) ? '<button type="button" class="agdest t-'+tagOf(x)+'" data-dest="'+x.id+'" aria-label="入れる先を変える">'+WTAG[tagOf(x)]+'<span class="dn">'+icon('chev', 12)+'</span></button>' : '')+'</div>';
   const chipsHtml = () => { const all = itemsOf(seg), cs = CATS.filter(c => all.some(x => x.cat === c.id));
     if (!all.length) return '';
     return '<button type="button" class="chip'+(starOnly ? ' on' : '')+'" data-agstar aria-pressed="'+starOnly+'" aria-label="'+(seg === 'owned' ? 'お気に入りだけ' : '気になるだけ')+'">'+icon('star_on', 14)+'</button>'+
@@ -2147,8 +2161,8 @@ function openAddGear(s, l){
       return v.length ? '<div class="sec"><span class="h">'+c.label+'</span><span class="label">'+c.en+'</span></div>'+v.map(row).join('') : ''; }).join('');
     if (!its.length) {
       if (!q && !cat) h = '<div class="empty">'+(starOnly ? (seg === 'owned' ? 'お気に入りはありません。' : '気になるギアはありません。') : '追加できるギアがありません。')+'</div>';
-      else { const n = seg === 'not' ? 0 : hits('not', true).length;   // 持っているギアに無ければ、同じ言葉のまま「持っていない」へ
-        h = '<div class="empty" style="padding-bottom:12px">見つかりませんでした。</div>'+
+      else { const m = gearMatcher(q), n = seg === 'not' ? 0 : itemsOf('not').filter(x => (!cat || x.cat === cat) && m(x)).length;   // 持っているギアに無ければ、同じ言葉・同じカテゴリのまま「持っていない」へ
+        h = '<div class="empty" style="padding-bottom:12px">'+(swap && seg === 'owned' && !q && !starOnly ? 'この山行に入れていない同じカテゴリのギアを、ほかに持っていません。' : '見つかりませんでした。')+'</div>'+
           (seg === 'not' ? '' : '<div class="agmore"><button type="button" class="mini" data-tofind>'+icon('search', 15)+'持っていないギアから探す'+(n ? '（' + n + '）' : '')+'</button></div>'); }
     }
     // 見本に無い製品は、名前から AI に調べてもらう
@@ -2157,14 +2171,34 @@ function openAddGear(s, l){
         : '<div class="agmore"><button type="button" class="mini" data-ai>'+icon('ai', 15)+'「'+esc(name)+'」を AI で調べる</button></div>';
     return h;
   };
-  openSheet({ title:'ギアを追加', right:'追加', tall:true,
+  openSheet({ title:swap ? 'ギアを変更' : 'ギアを追加', right:swap ? undefined : '追加', tall:true,
     body:'<div class="agtop"><div class="segc" id="ag-seg"><i class="thumb" style="width:50%"></i>'+
         SEGS.map(([k, t]) => '<button type="button" class="'+(k === seg ? 'on' : '')+'" data-seg="'+k+'">'+t+'<small class="num"></small></button>').join('')+'</div>'+
       '<div class="searchRow"><label class="search">'+icon('search', 18, 'var(--mute)')+'<input id="ag-q" type="search" enterkeyhint="search" placeholder="'+Q_HINT+'" autocomplete="off"></label></div></div>'+
+      (swap ? '<p class="hint" style="padding:6px 20px 2px">今 '+esc(swap.name)+' ・ '+wTxt(swap.w)+'</p>' : '')+
       '<div class="chips" id="ag-chips"></div><div id="ag-list"></div>',
     onMount:(sh, close) => {
       const b = sh.querySelector('[data-r]'), list = sh.querySelector('#ag-list'), chips = sh.querySelector('#ag-chips'), qi = sh.querySelector('#ag-q'), body = sh.querySelector('.sbody');
-      const sync = () => { b.disabled = !sel.size; b.textContent = sel.size ? 'Add ' + sel.size : 'Add'; };
+      const sync = () => { if (!b) return; b.disabled = !sel.size; b.textContent = sel.size ? 'Add ' + sel.size : 'Add'; };
+      // まだ登録していない持っていないギア（見本・AI で見つけた物）は、「気になる」に登録してから使う
+      const register = f => { const it = { id:'n' + (seq++), name:f.name, brand:f.ai ? '—' : B, cat:f.cat, type:f.type, cw:f.w, m:null, src:f.ai ? 'ai' : 'cat', fav:false, status:'wish', price:f.price, use:null }; normGear(it); S.gear.push(it); return it; };
+      // 変更: 選んだギアと入れ替える（個数と、この山行だけの数え方は引き継ぐ。パッキングの印は外す）
+      const doSwap = id => {
+        const f = FIND.concat(extra).find(x => x.id === id), made = f ? register(f) : null, gid = made ? made.id : id;
+        const i = l.items.findIndex(it => it[0] === swap.id); if (i < 0) return close();
+        const keep = { items:l.items.map(it => it.slice()), packed:(l.packed || []).slice(), wtag:Object.assign({}, l.wtag || {}) };
+        l.items[i] = [gid, l.items[i][1]];
+        l.packed = (l.packed || []).filter(v => v !== swap.id);
+        if (l.wtag && l.wtag[swap.id]) { if (l.wtag[swap.id] !== defaultTag(byId(gid))) l.wtag[gid] = l.wtag[swap.id]; delete l.wtag[swap.id]; }
+        close(); if (opt.after) opt.after();
+        refreshAll();
+        setTimeout(() => { const r = s.querySelector('[data-row="'+gid+'"] .fg'); if (r) { r.classList.add('flash'); r.scrollIntoView({ block:'center', behavior:'smooth' }); } }, 450);
+        toast('「' + byId(gid).name + '」に変更しました', '元に戻す', () => {
+          l.items = keep.items; l.packed = keep.packed; l.wtag = keep.wtag;
+          if (made) { const k = S.gear.indexOf(made); if (k >= 0) S.gear.splice(k, 1); }
+          refreshAll();
+        });
+      };
       const paintRow = id => { const r = list.querySelector('[data-sel="'+id+'"]'), x = itemsOf(seg).find(v => v.id === id); if (r && x) r.outerHTML = row(x); };
       const chooseDest = async id => {
         const x = itemsOf(seg).find(v => v.id === id); if (!x) return;
@@ -2207,21 +2241,18 @@ function openAddGear(s, l){
           }, 1300);
           return;
         }
+        const pk = e.target.closest('[data-pick]'); if (pk) return doSwap(pk.dataset.pick);
         const dd = e.target.closest('[data-dest]'); if (dd) return void chooseDest(dd.dataset.dest);
         const r = e.target.closest('[data-sel]'); if (!r) return;
         const id = r.dataset.sel; sel.has(id) ? sel.delete(id) : sel.add(id);
         paintRow(id); sync();
       });
-      b.onclick = () => {
-        // まだ登録していない持っていないギアは、「気になる」に登録してから山行に入れる
+      if (b) b.onclick = () => {
         const ids = []; let found = 0;
         sel.forEach(id => {
           const f = FIND.concat(extra).find(x => x.id === id);   // 見本・AI で見つけた、まだ登録していないギア
           let gid = id;
-          if (f) {
-            const it = { id:'n' + (seq++), name:f.name, brand:f.ai ? '—' : B, cat:f.cat, type:f.type, cw:f.w, m:null, src:f.ai ? 'ai' : 'cat', fav:false, status:'wish', price:f.price, use:null };
-            normGear(it); S.gear.push(it); gid = it.id; found++;
-          }
+          if (f) { gid = register(f).id; found++; }
           ids.push(gid);
           // 入れる先を変えた物は、この山行だけの数え方として覚える（いつもの数え方と同じなら何も持たない）
           if (dest.has(id)) { l.wtag = l.wtag || {}; if (dest.get(id) === defaultTag(byId(gid))) delete l.wtag[gid]; else l.wtag[gid] = dest.get(id); }
