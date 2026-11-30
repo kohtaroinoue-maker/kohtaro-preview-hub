@@ -117,6 +117,12 @@ input{font:inherit;color:inherit}
 .stabs button small{font-size:11.5px;color:var(--mute);font-weight:400;margin-left:2px}
 .stabs .ind{position:absolute;bottom:-1px;left:20px;height:2px;background:var(--ink);transition:transform .32s var(--ease)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:12px 20px;scrollbar-width:none}
+/* Gear の一覧: 出す範囲（左）と並び順（右） */
+.viewbar{display:flex;justify-content:space-between;align-items:center;padding:8px 20px 0}
+.vbtn{display:inline-flex;align-items:center;gap:5px;min-height:36px;font-size:13.5px;font-weight:700}
+.vbtn .dn{display:inline-flex;transform:rotate(90deg);opacity:.55}
+.vbtn:active{opacity:.6}
+.chip.starchip{display:inline-flex;align-items:center;justify-content:center;padding:0 11px}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;min-height:34px;padding:0 13px;border:1px solid var(--line);font-size:13px;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
 .chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:700}
@@ -678,6 +684,7 @@ const NEW = {
   star:'<path d="M12 3.8 L14.5 9 L20.2 9.7 L16 13.6 L17.1 19.3 L12 16.5 L6.9 19.3 L8 13.6 L3.8 9.7 L9.5 9 Z"/>',
   star_on:'<path class="solid" d="M12 3.8 L14.5 9 L20.2 9.7 L16 13.6 L17.1 19.3 L12 16.5 L6.9 19.3 L8 13.6 L3.8 9.7 L9.5 9 Z"/>',
   plus:'<path d="M12 5 V19 M5 12 H19"/>',
+  sort:'<path d="M5 7 H19 M5 12 H15 M5 17 H11"/>',
   minus:'<path d="M5 12 H19"/>',
   close:'<path d="M6.5 6.5 L17.5 17.5 M17.5 6.5 L6.5 17.5"/>',
   chev:'<path d="M9.5 5.5 L16 12 L9.5 18.5"/>',
@@ -776,7 +783,11 @@ let S = JSON.parse(JSON.stringify(SEED));
 // 重さは2種類: cw＝アプリが持っている値（カタログ・公表値／AI推定／未確認。src で区別）、m＝実測（自分で量った値）
 // 表示と計算は実測を優先する（w＝実測があれば実測、無ければ cw）
 const measDelta = id => [3, -2, 8, 0, 12, -5, 4][parseInt(String(id).replace(/\D/g, ''), 10) % 7];
+const TODAY_STR = '2026-11-25';
+const ADDED = { g1:'2024-06-15', g2:'2023-09-02', g3:'2024-10-20', g4:'2024-06-15', g5:'2023-04-08', g6:'2023-04-08', g18:'2026-03-14', g7:'2024-07-06', g8:'2024-07-06', g9:'2025-11-03',
+  g10:'2023-05-20', g11:'2023-05-20', g12:'2023-03-11', g13:'2025-08-09', g14:'2023-04-08', g15:'2025-01-12', g16:'2026-10-10', g17:'2026-06-21', w1:'2026-11-02', w2:'2026-10-18', r1:'2021-05-01' };
 function normGear(x){
+  if (!x.added) x.added = ADDED[x.id] || TODAY_STR;
   if (x.cw === undefined) { x.cw = x.w; if (x.src === 'ok') { x.src = 'cat'; x.m = x.w + measDelta(x.id); } }
   x.w = x.m != null ? x.m : (x.cw || 0);
 }
@@ -1015,7 +1026,11 @@ $('#tabbar').addEventListener('click', e => {
 });
 
 /* ---------- MyGear ---------- */
-const UI = { tab:'owned', cat:null, fav:false, q:'' };
+// scope＝出す範囲（owned 持っている／all 手放したも含む／retired 手放しただけ）、sort＝並び順（cat カテゴリ別／new 追加が新しい順／heavy 重い順／light 軽い順）
+const UI = { tab:'owned', cat:null, fav:false, q:'', scope:'owned', sort:'cat' };
+const SCOPES = [['owned', '持っている'], ['all', '手放したも含む'], ['retired', '手放しただけ']];
+const SORTS = [['cat', 'カテゴリ別'], ['new', '追加が新しい順'], ['heavy', '重い順'], ['light', '軽い順']];
+const inScope = (x, sc) => sc === 'all' ? x.status !== 'wish' : x.status === sc;
 const STATUS = [['owned','持っている'],['wish','気になる'],['retired','手放した']];
 const CONTOUR = '<svg class="contour" viewBox="0 0 300 160" fill="none" stroke="#E2E2D8" stroke-width="1"><path d="M40 160 C60 110 110 80 170 78 C230 76 280 100 320 130"/><path d="M80 160 C95 125 135 104 180 102 C225 100 265 118 300 142"/><path d="M120 160 C132 138 158 126 188 125 C220 124 248 136 272 156"/><path d="M10 120 C40 60 110 34 180 34 C240 34 290 56 330 86"/><path d="M-10 84 C30 20 110 -6 190 -4 C250 -2 300 18 340 44"/></svg>';
 
@@ -1029,6 +1044,7 @@ function buildGearPage(){
         '<div class="sum"><div><span class="num" id="g-count">0</span></div><div class="small" id="g-sum"></div></div></div>'+
         '<div class="searchRow"><label class="search">'+icon('search', 18, 'var(--mute)')+'<input id="q" type="search" enterkeyhint="search" placeholder="'+Q_HINT+'" autocomplete="off"></label></div>'+
       '</header>'+
+      '<div class="viewbar" id="g-view"></div>'+
       '<div class="chips" id="chips"></div>'+
       '<div class="list" id="g-list"></div>'+
     '</div>'+
@@ -1041,22 +1057,36 @@ $('#tp-gear').addEventListener('click', e => onGearClick(e));
 
 function renderGear(animate){
   const counts = Object.fromEntries(STATUS.map(([k]) => [k, S.gear.filter(x => x.status === k).length]));
-  // チップ
+  // 出す範囲（左）と並び順（右）。押すと選び直せる
+  const dn = '<span class="dn">'+icon('chev', 12)+'</span>';
+  $('#g-view').innerHTML = '<button type="button" class="vbtn" data-scope>'+SCOPES.find(v => v[0] === UI.scope)[1]+dn+'</button>'+
+    '<button type="button" class="vbtn" data-sort>'+icon('sort', 16)+SORTS.find(v => v[0] === UI.sort)[1]+dn+'</button>';
+  // チップ（★＝お気に入りだけ、を先頭に。ギアを追加のシートと同じ並び）
   const chips = [['', 'すべて', UI.cat === null]].concat(CATS.map(c => [c.id, c.label, UI.cat === c.id]));
   const chipsEl = $('#chips'), cl = chipsEl.scrollLeft;
-  chipsEl.innerHTML = chips.map(([id, l, on]) => '<button type="button" class="chip'+(on?' on':'')+'" data-cat="'+id+'">'+l+'</button>').join('') +
-    '<button type="button" class="chip'+(UI.fav?' on':'')+'" data-favonly>★ お気に入り</button>';
+  chipsEl.innerHTML = '<button type="button" class="chip starchip'+(UI.fav?' on':'')+'" data-favonly aria-pressed="'+UI.fav+'" aria-label="お気に入りだけ">'+icon('star_on', 14)+'</button>'+
+    chips.map(([id, l, on]) => '<button type="button" class="chip'+(on?' on':'')+'" data-cat="'+id+'">'+l+'</button>').join('');
   chipsEl.scrollLeft = cl;
   // 行
   const hit = gearMatcher(UI.q);
-  const items = S.gear.filter(x => x.status === UI.tab && (!UI.cat || x.cat === UI.cat) && (!UI.fav || x.fav) && hit(x));
-  let html = groupedRows(items, animate);
-  if (!items.length) html = '<div class="empty">'+(counts.owned ? '該当するギアがありません。' : 'まだギアがありません。右下の ＋ から入れていきましょう。')+'</div>';
-  // 気になる・手放したは一段奥に
+  const items = S.gear.filter(x => inScope(x, UI.scope) && (!UI.cat || x.cat === UI.cat) && (!UI.fav || x.fav) && hit(x));
+  items.sort((a, b) => (a.status === 'retired') - (b.status === 'retired'));   // 手放した物は後ろへ
+  let html;
+  if (UI.sort === 'cat') html = groupedRows(items, animate);
+  else if (UI.sort === 'new') {   // 追加した年ごとに見出し。行には月日を出す
+    const its = items.slice().sort((a, b) => b.added.localeCompare(a.added)); let n = 0, cur = '';
+    html = its.map(x => { const y = x.added.slice(0, 4); let h = '';
+      if (y !== cur) { cur = y; h = '<div class="sec"><span class="h">'+y+'年</span><span class="ss">'+its.filter(v => v.added.slice(0, 4) === y).length+' 点</span></div>'; }
+      return h + rowHtml(x, animate ? n++ : -1, true); }).join('');
+  } else {
+    const k = UI.sort === 'heavy' ? -1 : 1; let n = 0;
+    html = '<div style="height:10px"></div>'+items.slice().sort((a, b) => k * (a.w - b.w)).map(x => rowHtml(x, animate ? n++ : -1)).join('');
+  }
+  if (!items.length) html = '<div class="empty">'+(UI.scope === 'retired' && !UI.q && !UI.cat && !UI.fav ? '手放したギアはありません。' : counts.owned ? '該当するギアがありません。' : 'まだギアがありません。右下の ＋ から入れていきましょう。')+'</div>';
+  // 気になるは一段奥に（手放したギアは、上の「持っている ▾」から出す）
   const wishItems = S.gear.filter(x => x.status === 'wish'), wp = wishItems.filter(x => x.price != null).reduce((a, x) => a + x.price, 0);
   html += '<div class="group" style="margin-top:28px">'+
-    '<div class="gr" data-stlist="wish"><span class="gi">'+icon('star', 22, 'var(--ink)', true)+'</span><span class="gt">気になるギア</span><span class="gv">'+counts.wish+' 点'+(wp ? ' ・ ' + yen(wp) : '')+'</span>'+icon('chev', 16, 'var(--faint)')+'</div>'+
-    '<div class="gr" data-stlist="retired"><span class="gi">'+icon('backup', 22, 'var(--mute)')+'</span><span class="gt">手放したギア</span><span class="gv">'+counts.retired+' 点</span>'+icon('chev', 16, 'var(--faint)')+'</div></div>';
+    '<div class="gr" data-stlist="wish"><span class="gi">'+icon('star', 22, 'var(--ink)', true)+'</span><span class="gt">気になるギア</span><span class="gv">'+counts.wish+' 点'+(wp ? ' ・ ' + yen(wp) : '')+'</span>'+icon('chev', 16, 'var(--faint)')+'</div></div>';
   $('#g-list').innerHTML = html;
   // 見出しの数字
   const tot = items.reduce((a, x) => a + x.w, 0);
@@ -1094,12 +1124,12 @@ function openStatusList(st){
   });
 }
 
-function rowHtml(x, i){
+function rowHtml(x, i, showAdded){
   const wish = x.status === 'wish', ret = x.status === 'retired';
   const [n, u] = fmtW(x.w);
   let sub;
   if (wish) sub = (x.plan ? '<span class="badge b-plan" style="margin:0 4px 0 0">買う予定</span>' : '')+'<span>'+(x.price != null ? yen(x.price) : '価格不明')+'</span>'+wBadge(x);
-  else sub = [x.type || '種類未設定', x.brand].map((p, k) => '<span'+(k?' class="dot"':'')+'>'+esc(p)+'</span>').join('') + (ret ? '<span class="dot">'+(x.retiredAt||'')+' 手放した</span>' : wBadge(x));
+  else sub = [x.type || '種類未設定', showAdded ? (+x.added.slice(5, 7)) + '/' + (+x.added.slice(8, 10)) + ' 追加' : x.brand].map((p, k) => '<span'+(k?' class="dot"':'')+'>'+esc(p)+'</span>').join('') + (ret ? '<span class="dot">'+(x.retiredAt||'')+' 手放した</span>' : wBadge(x));
   const ag = wish ? wishAgainst(x) : null;
   return '<div class="row'+(ret?' muted':'')+(i >= 0 ? ' enter' : '')+'" data-open="'+x.id+'"'+(i >= 0 ? ' style="animation-delay:'+Math.min(i, 10) * 22+'ms"' : '')+'>'+
     '<span class="ic">'+icon(CAT[x.cat].id, 24, ret ? 'var(--mute)' : 'var(--ink)', wish)+'</span>'+
@@ -1122,6 +1152,10 @@ function onGearClick(e){
   const sl = e.target.closest('[data-stlist]'); if (sl) return openStatusList(sl.dataset.stlist);
   const c = e.target.closest('[data-cat]'); if (c) { UI.cat = c.dataset.cat || null; renderGear(true); const on = $('#chips .chip.on'); if (on) on.scrollIntoView({ inline:'center', block:'nearest', behavior:'smooth' }); return; }
   if (e.target.closest('[data-favonly]')) { UI.fav = !UI.fav; return renderGear(true); }
+  const pickView = (key, list, counts) => actionSheet(list.map(([v, t]) => ({ label:(v === UI[key] ? '<span style="vertical-align:-3px;margin-right:6px">'+icon('check', 18)+'</span>' : '') + t + (counts ? '（' + counts(v) + '）' : ''), value:v })))
+    .then(r => { if (!r || r === UI[key]) return; UI[key] = r; renderGear(true); $('#g-scroll').scrollTop = 0; });
+  if (e.target.closest('[data-scope]')) return void pickView('scope', SCOPES, v => S.gear.filter(x => inScope(x, v)).length);
+  if (e.target.closest('[data-sort]')) return void pickView('sort', SORTS);
   if (e.target.closest('[data-act="new"]')) return openNew();
   const o = e.target.closest('[data-open]'); if (o) return openDetail(o.dataset.open, 'Gear');
 }
@@ -1493,7 +1527,7 @@ function openNew(){
       // 登録した後: Gear の一覧でその行まで送って光らせる
       const finish = (it, msg, undo) => {
         close();
-        UI.cat = null; UI.fav = false; UI.q = ''; $('#q').value = '';
+        UI.cat = null; UI.fav = false; UI.q = ''; $('#q').value = ''; if (UI.scope === 'retired') UI.scope = 'owned';
         refreshAll();
         setTimeout(() => {
           const r = document.querySelector('#g-list [data-open="'+it.id+'"]');
