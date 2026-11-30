@@ -1456,16 +1456,18 @@ function openNew(){
       '<span class="mini regb">'+(wish ? '買った' : '登録')+'</span></div>'; };
   const resHtml = () => {
     const name = queryText(q);
-    if (!q) return '<div style="height:16px"></div>'+
-      '<button type="button" class="bigbtn" data-cam>'+icon('camera', 30)+'<span><b>型番タグを撮影</b><small>AI が名前と重さを読み取ります</small></span></button>'+
-      (wishes().length ? '<div class="sec" style="padding-top:6px"><span class="h">気になるギアから</span><span class="label">WISH</span></div>'+wishes().map(row).join('') : '')+
-      '<div class="agmore" style="padding-top:16px"><button type="button" class="mini" data-manual>手で入力</button></div>';
-    const its = cands().filter(gearMatcher(q));
-    let h = its.length ? '<div style="height:8px"></div>'+its.map(row).join('') : '<div class="empty" style="padding-bottom:12px">見つかりませんでした。</div>';
+    // 検索の次に、気になるギア（買った物をここから入れる）。検索以外の入れ方（撮影・手で入力）は、検索欄のすぐ下に小さく並べる
+    const other = '<div class="agmore" style="gap:8px;padding:12px 20px 0"><button type="button" class="mini" data-cam>'+icon('camera', 16)+'型番タグを撮影</button><button type="button" class="mini" data-manual>'+(name ? '「'+esc(name)+'」を手で入力' : '手で入力')+'</button></div>';
+    const sec = (t, en) => '<div class="sec" style="padding-top:16px"><span class="h">'+t+'</span><span class="label">'+en+'</span></div>';
+    if (!q) return other+(wishes().length ? sec('気になるギアから', 'WISH')+wishes().map(row).join('') : '');
+    // 検索している間は、気になるギアと、持っていないギア（見本・AI）の両方を出す
+    const m = gearMatcher(q), wi = wishes().filter(m), fo = FIND.concat(extra).filter(f => !S.gear.some(x => x.name === f.name)).filter(m);
+    let h = (wi.length ? sec('気になるギアから', 'WISH')+wi.map(row).join('') : '')+(fo.length ? sec('持っていないギア', 'SEARCH')+fo.map(row).join('') : '')+
+      (wi.length + fo.length ? '' : '<div class="empty" style="padding-bottom:12px">見つかりませんでした。</div>');
     if (name && !aiDone.has(normQ(name)) && !cands().some(x => normQ(x.name) === normQ(name)))
       h += aiBusy ? '<div class="loading" style="padding:14px 20px"><span class="spin"></span>AI が調べています…</div>'
         : '<div class="agmore" style="padding-top:12px"><button type="button" class="mini" data-ai>'+icon('ai', 15)+'「'+esc(name)+'」を AI で調べる</button></div>';
-    return h+'<div class="agmore"><button type="button" class="mini" data-manual>'+(name ? '「'+esc(name)+'」を手で入力' : '手で入力')+'</button></div>';
+    return h+other+'<div style="height:16px"></div>';
   };
   openSheet({ title:'ギアを登録', right:'保存', tall:true,
     body:'<div id="n-find"><div class="agtop"><div class="searchRow"><label class="search">'+icon('search', 18, 'var(--mute)')+'<input id="n-q" type="search" enterkeyhint="search" placeholder="'+Q_HINT+'" autocomplete="off"></label></div></div><div id="n-res"></div></div>'+
