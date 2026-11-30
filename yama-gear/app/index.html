@@ -1203,7 +1203,7 @@ function openDetail(id, backLabel){
         '<div class="group">'+
           gr('weight', '重さ・出典', isMeas(x) ? '実測' : x.src === 'ai' ? 'AI推定（未実測）' : x.src === 'un' ? '未確認' : 'カタログ値（未実測）', 'weight')+
           gr('type', '種類・カテゴリ', (x.type || '未設定') + ' ・ ' + c.label, 'type')+
-          gr('mountain', '山行で使った', useRate === null ? '記録なし' : x.use[0]+' 回中 '+x.use[1]+' 回', 'usage')+
+          gr('mountain', '山行で使った', useRate === null ? '記録なし' : x.use[0]+' 回', 'usage')+
           (isBag(x) ? gr('temp', '対応温度', x.comfort == null ? '未設定' : tTxt(x.comfort), 'comfort', '') : '')+
           gr('note', 'スペック・メモ', '', 'specs')+
         '</div>'+
@@ -1424,11 +1424,10 @@ function openType(id, back){
 function openUsage(id, back){
   push(() => {
     const x = byId(id); if (!x) return nav(back, '') + '<div class="scroll"></div>';
-    const rate = x.use ? Math.round(x.use[1] / x.use[0] * 100) : 0;
     const trips = ['日帰り ハイク','テント泊 1泊2日','冬の小屋泊','日帰り ハイク','テント泊 2泊3日','日帰り 低山'].slice(0, x.use ? x.use[0] : 0);
     return nav(back, '山行で使った') + '<div class="scroll"><div class="dhead"><div class="label">USAGE</div>'+
-      '<div class="bigw"><span class="num">'+rate+'</span><span class="u">%</span></div><p class="small">'+(x.use ? x.use[0]+' 回の山行のうち '+x.use[1]+' 回使いました' : '記録なし')+'</p></div>'+
-      '<div class="group">'+trips.map((t, i) => '<div class="gr static"><span class="gi">'+icon(i < x.use[1] ? 'check' : 'minus', 18, i < x.use[1] ? 'var(--ink)' : 'var(--faint)')+'</span><span class="gt">'+t+'<small>2026-'+String(10 - i).padStart(2, '0')+'</small></span><span class="gv">'+(i < x.use[1] ? '使った' : '使わなかった')+'</span></div>').join('')+'</div><div style="height:40px"></div></div>';
+      '<div class="bigw"><span class="num">'+(x.use ? x.use[0] : 0)+'</span><span class="u">回</span></div><p class="small">'+(x.use ? '山行に持っていきました' : '記録なし')+'</p></div>'+
+      '<div class="group">'+trips.map((t, i) => '<div class="gr static"><span class="gi">'+icon('mountain', 18)+'</span><span class="gt">'+t+'<small>2026-'+String(10 - i).padStart(2, '0')+'</small></span></div>').join('')+'</div><div style="height:40px"></div></div>';
   });
 }
 function openSpecs(id, back){
@@ -1746,7 +1745,7 @@ function dblk(d, muted){
 function tripCard(l){
   const done = l.status === 'done', [n, u] = fmtW(tripW(l).base);
   const cold = visibleCold(l), coldTag = cold && cold.level === 'warn' ? '<span class="coldtag">寒さ注意</span>' : '';
-  const sub = done ? (l.unused && l.unused.length ? '使わなかった ' + l.unused.length + ' 点' : '全部使った') + ((l.photos || []).length ? ' ・ 写真 ' + l.photos.length : '') + ' ・ ' + (tripPosts(l).length ? '投稿あり' : '未投稿')
+  const sub = done ? daysTxt(l.days) + ((l.photos || []).length ? ' ・ 写真 ' + l.photos.length : '') + ' ・ ' + (tripPosts(l).length ? '投稿あり' : '未投稿')
     : daysTxt(l.days) + (l.minTemp != null ? ' ・ 最低 ' + tTxt(l.minTemp) : '') + (l.snow ? ' ・ 雪' : '') + ' ・ ' + leftTxt(l.date) + coldTag;
   return '<div class="lcard" data-list="'+l.id+'">'+dblk(l.date, done)+'<div style="min-width:0"><div class="ln">'+esc(l.name)+'</div><div class="small" style="margin-top:3px">'+sub+'</div></div>'+
     '<div class="lw"><div class="small" style="font-size:10.5px">ベース</div><span class="num">'+n+'</span><small class="small"> '+u+'</small></div>'+icon('chev', 16, 'var(--faint)')+'</div>';
@@ -1872,15 +1871,9 @@ function packCheck(l){
   if (food && food < l.days) out.push({ text:'行動食 '+food+' / '+l.days+' 日分', more:ownedBy(x => x.cat === 'food').map(x => x.id).slice(0, 1) });
   return out;
 }
-// 前の山行で使わなかったギア（今回も入っているもの）
-function unusedBefore(l){
-  const last = S.lists.filter(x => x.status === 'done' && x.id !== l.id).sort((a, b) => b.date.localeCompare(a.date));
-  const ids = new Set(); last.forEach(t => (t.unused || []).forEach(id => ids.add(id)));
-  return l.items.map(it => it[0]).filter(id => ids.has(id) && byId(id));
-}
 function packCheckCard(l){
   if (l.status === 'done' || !l.items.length) return '';
-  const issues = packCheck(l), unused = unusedBefore(l), open = l.chkOpen !== false;
+  const issues = packCheck(l), open = l.chkOpen !== false;
   const n = issues.length;
   return '<div class="pchk'+(n ? ' has' : ' okc')+'">'+
     '<button type="button" class="pchk-h" data-chk>'+icon(n ? 'info' : 'check', 18, n ? 'var(--warn)' : 'var(--blue)')+'<b>持ち物チェック</b>'+
@@ -1890,7 +1883,6 @@ function packCheckCard(l){
         (it.add && it.add.length ? '<button type="button" class="mini" data-chkadd="'+it.add[0]+'">'+icon('plus', 13)+' '+esc(byId(it.add[0]).name)+'</button>'
           : it.more && it.more.length ? '<button type="button" class="mini" data-chkmore="'+it.more[0]+'">'+icon('plus', 13)+' 1 日分</button>'
           : '<span class="small">なし</span>')+'</div>').join('')+
-      (unused.length ? '<div class="pchk-r sub"><span>前回使わなかった: '+unused.map(id => esc(byId(id).name)).join('、')+'</span></div>' : '')+
     '</div>' : '')+'</div>';
 }
 
@@ -1947,14 +1939,10 @@ function openList(lid){
     const bdiff = tw.whole ? tw.base - tw.gearBase : 0;
     const posts = tripPosts(l);
     const rowOf = ([gid, q]) => {
-        const x = byId(gid), unused = l.unused.includes(gid);
-        // 丸は、完了した山行の「使った／使わなかった」だけ（計画中のパッキングの丸はやめた）
-        const ck = done
-          ? '<button type="button" class="ck'+(unused ? ' off' : ' on')+'" data-unused="'+gid+'" aria-label="使った・使わなかった">'+(unused ? icon('minus', 14, 'var(--mute)') : icon('check', 14, 'var(--paper)'))+'</button>'
-          : '';
-        const dim = done && unused;
-        return '<div class="swipe" data-row="'+gid+'"><div class="fg'+(dim ? ' dim' : '')+(done ? '' : ' nock')+'">'+ck+
-          '<div class="rm" data-open="'+gid+'"><div class="nm">'+esc(x.name)+'</div><div class="small">'+wTxt(x.w)+(q > 1 ? ' × ' + q : '')+(x.status === 'wish' ? '<span class="wst" role="img" aria-label="気になる">'+icon('star_on', 12, 'var(--mute)')+'</span>' : '')+(done && unused ? ' ・ 使わなかった' : '')+'</div></div>'+
+        const x = byId(gid);
+        // 行に丸は置かない（パッキングの丸も、完了した山行の「使った／使わなかった」も、一旦なし）
+        return '<div class="swipe" data-row="'+gid+'"><div class="fg nock">'+
+          '<div class="rm" data-open="'+gid+'"><div class="nm">'+esc(x.name)+'</div><div class="small">'+wTxt(x.w)+(q > 1 ? ' × ' + q : '')+(x.status === 'wish' ? '<span class="wst" role="img" aria-label="気になる">'+icon('star_on', 12, 'var(--mute)')+'</span>' : '')+'</div></div>'+
           '<span class="lw2 num" style="font-size:15px">'+wTxt(x.w * q)+'</span>'+
           // 操作の入口は右端の「⋯」1 つ（個数・数え方・変更・外す）。長押しでも同じ窓が開く（近道）
           (done ? '' : '<button type="button" class="rmore" data-rmenu="'+gid+'" aria-label="'+esc(x.name)+' の操作">'+icon('more', 20, 'var(--mute)')+'</button>')+'</div></div>';
@@ -1987,7 +1975,7 @@ function openList(lid){
       '<div class="pstrip"><button type="button" class="ptile add" data-addph style="width:76px;height:76px">'+icon('camera', 24)+'</button>'+l.photos.map(id => phTile(id, 76)).join('')+'</div>'+
       '<div class="bar" id="l-bar">'+catW.map((v, i) => '<i style="width:'+(tot ? v.w / tot * 100 : 0)+'%;background:'+BAR[Math.min(i, BAR.length - 1)]+'"></i>').join('')+'</div>'+
       '<div class="legend">'+catW.slice(0, 4).map((v, i) => '<span><i style="background:'+BAR[i]+'"></i>'+v.c.label+' '+wTxt(v.w)+'</span>').join('')+(catW.length > 4 ? '<span>ほか '+(catW.length - 4)+'</span>' : '')+'</div>'+
-      (done ? '<div class="packhead"><span class="small">使わなかったギア <b class="num" style="font-size:15px;color:var(--ink)">'+l.unused.length+'</b> 点。丸を押すと切り替えられます</span></div>'
+      (done ? '<div class="ghead" style="padding-top:22px"><b>持っていったギア</b><span class="label">ITEMS</span></div>'
         : packCheckCard(l)+'<div class="ghead" style="padding-top:22px"><b>持ち物</b><span class="label">ITEMS</span></div>'+
           '')+
       (l.items.length ? rows : '<div class="empty">まだギアがありません。右下の ＋ から選ぶか、前の山行からコピーできます。</div>')+
@@ -2010,14 +1998,6 @@ function openList(lid){
 async function onListClick(e, s, lid){
   const l = listById(lid); if (!l) return;
   if (postClick(e, l.name.length > 8 ? '戻る' : l.name)) return;
-  const un = e.target.closest('[data-unused]');
-  if (un) {
-    const id = un.dataset.unused, i = l.unused.indexOf(id);
-    i >= 0 ? l.unused.splice(i, 1) : l.unused.push(id);
-    s._render(); renderLists();
-    const b = s.querySelector('[data-unused="'+id+'"]'); if (b) b.classList.add('pop');
-    return;
-  }
   if (e.target.closest('[data-temp]')) return openTempSheet(l, () => { s._render(); renderLists(); });
   if (e.target.closest('[data-snow]')) { l.snow = !l.snow; s._render(); renderLists(); const b = s.querySelector('[data-snow]'); if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } toast(l.snow ? '雪あり' : '雪なし'); return; }
   const cg = e.target.closest('[data-coldg]'); if (cg) return openDetail(cg.dataset.coldg, '戻る');
@@ -2104,7 +2084,7 @@ function copyTrip(l){
   S.lists.push(n); refreshAll();
   setTimeout(() => { openList(n.id); toast('持ち物をコピーして計画を作りました'); }, 200);
 }
-/* 山行を完了 → 使わなかったギアに印 → 投稿へ */
+/* 山行を完了: 完了と投稿を 1 枚で（投稿する／投稿しない） */
 // ベースウェイト実測値（ザックに詰めてまとめて量った値、kg）
 function openBaseMeasure(l, after){
   const gb = listBase(l);
@@ -2121,31 +2101,14 @@ function openBaseMeasure(l, after){
       const c = sh.querySelector('[data-bclear]'); if (c) c.onclick = () => { l.baseM = null; close(); after(); toast('ギアの合計に戻しました'); };
     } });
 }
-function openFinish(s, l){
-  const unused = new Set();
-  openSheet({ title:'山行を完了', right:'完了', tall:true,
-    body:'<div class="dhead" style="padding-top:2px"><div class="label">おつかれさまでした</div><p class="small" style="line-height:1.8;margin:4px 0 0">使わなかったギアに印を付けてください。次の山支度と、ギアの「山行で使った」に反映されます。</p></div>'+
-      '<div class="group">'+l.items.filter(it => byId(it[0])).map(([gid]) => { const x = byId(gid);
-        return '<div class="gr" data-un="'+gid+'"><span class="chk"></span><span class="gt">'+esc(x.name)+'<small>'+wTxt(x.w)+'</small></span><span class="gv" data-lbl>使った</span></div>'; }).join('')+'</div>',
-    onMount:(sh, close) => {
-      sh.addEventListener('click', e => {
-        const r = e.target.closest('[data-un]'); if (!r) return;
-        const id = r.dataset.un; unused.has(id) ? unused.delete(id) : unused.add(id);
-        const on = unused.has(id), ck = r.querySelector('.chk');
-        ck.classList.toggle('on', on); ck.innerHTML = on ? icon('minus', 14, 'var(--paper)') : '';
-        r.querySelector('[data-lbl]').textContent = on ? '使わなかった' : '使った';
-      });
-      sh.querySelector('[data-r]').onclick = async () => {
-        l.rec = tripW(l);   // 完了した時の重さを記録（実測を優先、無いギアはカタログ値）
-        l.status = 'done'; if (daysLeft(l.date) > 0) l.date = '2026-11-25';
-        l.unused = [...unused];
-        l.items.forEach(([gid]) => { const x = byId(gid); if (!x) return; x.use = x.use || [0, 0]; x.use[0]++; if (!unused.has(gid)) x.use[1]++; });
-        close(); refreshAll();
-        const go = await dialog('山行を記録しました', 'このまま投稿しますか？ 持っていったギアと重さは自動で入ります。', [{ label:'あとで', value:false }, { label:'投稿する', value:true, bold:true }]);
-        if (go) openPost(l.id, askRateOnce); else askRateOnce();
-      };
-    } });
+function openFinish(s, l){ openPost(l.id, askRateOnce, { finish:true }); }
+// 完了の記録（完了した時の重さ・日付・ギアの持っていった回数）
+function recordDone(l){
+  l.rec = tripW(l);   // 完了した時の重さを記録（実測を優先、無いギアはカタログ値）
+  l.status = 'done'; if (daysLeft(l.date) > 0) l.date = '2026-11-25';
+  l.items.forEach(([gid]) => { const x = byId(gid); if (!x) return; x.use = x.use || [0, 0]; x.use[0]++; x.use[1]++; });
 }
+
 function updateListHead(s, l){
   const tot = listTotal(l);
   const tw = tripW(l);
@@ -2474,7 +2437,7 @@ function postHtml(po, full){
   return '<article class="post" data-post-id="'+po.id+'"'+(full ? '' : ' data-openpost="'+po.id+'"')+'>'+
     '<div class="ph">'+avatar(po.author, 40)+'<div class="pu"><b data-user="'+po.author+'">'+esc(u.name)+'</b><span class="small">@'+u.handle+' ・ '+shortDate(po.date)+'</span></div></div>'+
     '<div class="pt">'+esc(po.list)+'</div>'+photo+
-    '<p>'+esc(po.text)+'</p><div class="pfoot"><div class="pf"><span>背負った重さ '+wTxt(po.w)+(po.wKind ? '（'+po.wKind+'）' : '')+'</span><span>ギア '+gearCount(po)+' 点</span>'+(po.unused ? '<span>使わなかった '+po.unused+' 点</span>' : '')+'</div>'+likeBtn(po)+'</div></article>';
+    '<p>'+esc(po.text)+'</p><div class="pfoot"><div class="pf"><span>背負った重さ '+wTxt(po.w)+(po.wKind ? '（'+po.wKind+'）' : '')+'</span><span>ギア '+gearCount(po)+' 点</span>'+'</div>'+likeBtn(po)+'</div></article>';
 }
 function toggleLike(id){
   const po = postById(id); po.liked = !po.liked; po.likes += po.liked ? 1 : -1;
@@ -2615,19 +2578,35 @@ $('#tp-home').addEventListener('click', e => {
   if (e.target.closest('[data-post]')) return openPost();
   postClick(e, 'Home');
 });
-function openPost(pre, after){
+// opt.finish: 山行を完了から。完了と投稿を 1 枚で（上で 投稿する／投稿しない を選ぶ）
+function openPost(pre, after, opt){
+  opt = opt || {};
+  const fin = opt.finish ? listById(pre) : null;
+  let posting = true;
   const doneTrips = S.lists.filter(l => l.status === 'done').sort((a, b) => b.date.localeCompare(a.date));
   let pick = pre || (doneTrips[0] || {}).id, photos = [];
-  openSheet({ title:'投稿', right:'投稿', tall:true,
-    body:'<div class="field" style="margin-bottom:6px"><span>どの山行？</span></div><div class="catpick">'+
-      doneTrips.map(l => '<button type="button" class="chip'+(l.id === pick ? ' on' : '')+'" data-pl="'+l.id+'">'+esc(l.name)+'</button>').join('')+'</div>'+
-      '<label class="field"><span>ひとこと</span><textarea id="p-text" rows="5" placeholder="例: 朝は冷えた。行動食は半分余った。"></textarea></label>'+
+  const finW = fin ? tripW(fin) : null;
+  openSheet({ title:fin ? '山行を完了' : '投稿', right:'投稿', tall:true,
+    body:(fin
+        ? '<div class="dhead" style="padding-top:2px;padding-bottom:0"><div class="label">おつかれさまでした</div><h2 style="font-family:var(--serif);font-weight:900;font-size:22px;margin:4px 0 0">'+esc(fin.name)+'</h2></div>'+
+          '<div class="segc" id="p-seg"><i class="thumb" style="width:50%"></i><button type="button" class="on" data-ps="1">投稿する</button><button type="button" data-ps="0">投稿しない</button></div>'
+        : '<div class="field" style="margin-bottom:6px"><span>どの山行？</span></div><div class="catpick">'+
+          doneTrips.map(l => '<button type="button" class="chip'+(l.id === pick ? ' on' : '')+'" data-pl="'+l.id+'">'+esc(l.name)+'</button>').join('')+'</div>')+
+      '<div id="p-post">'+
+      // 山行のギアのリストと重さは、そのまま投稿に載る
+      (fin ? '<div class="group" style="margin:12px 0 18px"><div class="gr static"><span class="gi">'+icon('backpack', 22)+'</span><span class="gt">持っていったギア<small>'+fin.items.length+' 点 ・ 背負った重さ '+wTxt(finW.pack)+'</small></span><span class="gv">一緒に載る</span></div></div>' : '')+
+      '<label class="field"><span>ひとこと（なくても大丈夫）</span><textarea id="p-text" rows="'+(fin ? 3 : 5)+'" placeholder="例: 朝は冷えた。行動食は半分余った。"></textarea></label>'+
       '<div class="field" style="margin-bottom:6px"><span id="p-phl">写真</span></div><div class="pstrip" id="p-ph"></div>'+
-      '',
+      '</div>'+
+      (fin ? '<p class="hint" id="p-later" style="display:none;padding-top:16px">記録だけ残します。あとで山行の画面から投稿できます。</p>' : ''),
     onMount:(sh, close) => {
       const ta = sh.querySelector('#p-text'), b = sh.querySelector('[data-r]');
-      b.disabled = true; ta.addEventListener('input', () => b.disabled = !ta.value.trim());
-      setTimeout(() => ta.focus(), 450);
+      // 山行を選んでいれば、ギアのリストと重さが中身になるので、ひとことは無くても投稿できる
+      const sync = () => b.disabled = !(fin || listById(pick) || ta.value.trim());
+      sync(); ta.addEventListener('input', sync);
+      if (!fin) setTimeout(() => ta.focus(), 450);
+      // 投稿しない時は、右上は ✓（完了）
+      const setRight = () => { if (posting) { b.classList.remove('ok'); b.textContent = 'Post'; b.setAttribute('aria-label', '投稿'); } else { b.classList.add('ok'); b.innerHTML = icon('check', 20, 'var(--paper)'); b.setAttribute('aria-label', '完了'); } };
       let ptags = {};
       function drawPh(added){
         const l = listById(pick), fromTrip = l && (l.photos || []).length;
@@ -2653,14 +2632,25 @@ function openPost(pre, after){
           } });
       }
       sh.addEventListener('click', e => {
+        const ps = e.target.closest('[data-ps]');
+        if (ps) {
+          posting = ps.dataset.ps === '1';
+          sh.querySelector('#p-seg .thumb').style.transform = 'translateX(' + (posting ? 0 : 100) + '%)';
+          sh.querySelectorAll('[data-ps]').forEach(x => x.classList.toggle('on', x === ps));
+          sh.querySelector('#p-post').style.display = posting ? '' : 'none';
+          sh.querySelector('#p-later').style.display = posting ? 'none' : '';
+          return setRight();
+        }
         const c = e.target.closest('[data-pl]'); if (c) { pick = c.dataset.pl; sh.querySelectorAll('[data-pl]').forEach(x => x.classList.toggle('on', x === c)); }
         if (c) { photos = (listById(pick).photos || []).slice(); ptags = {}; drawPh(); }
         if (e.target.closest('[data-addph]')) { photos.push(newPhoto()); drawPh(true); }
         const pt = e.target.closest('.ptile[data-ph]'); if (pt) openTagSheet(pt.dataset.ph);
       });
       b.onclick = () => {
+        if (fin) recordDone(fin);
+        if (fin && !posting) { close(); refreshAll(); toast('山行を記録しました'); if (after) setTimeout(after, 700); return; }
         const l = listById(pick);
-        const po = { id:'P' + (seq++), author:'me', trip:l ? l.id : null, list:l ? l.name : '山行', date:'2026-11-25', text:ta.value.trim(), wKind:l ? wKind(tripW(l)) : null, photos:photos.slice(), ptags:Object.fromEntries(Object.entries(ptags).filter(([k, v]) => photos.includes(k) && v.length)), w:l ? tripW(l).pack : 0, unused:l ? (l.unused || []).length : 0, likes:0, liked:false, gear:l ? l.items.map(i => i[0]) : [] };
+        const po = { id:'P' + (seq++), author:'me', trip:l ? l.id : null, list:l ? l.name : '山行', date:'2026-11-25', text:ta.value.trim(), wKind:l ? wKind(tripW(l)) : null, photos:photos.slice(), ptags:Object.fromEntries(Object.entries(ptags).filter(([k, v]) => photos.includes(k) && v.length)), w:l ? tripW(l).pack : 0, likes:0, liked:false, gear:l ? l.items.map(i => i[0]) : [] };
         S.posts.unshift(po); close(); refreshAll();
         setTimeout(() => { const a = document.querySelector('#posts [data-post-id="'+po.id+'"]'); if (a) { a.scrollIntoView({ block:'center', behavior:'smooth' }); a.classList.add('flash'); } toast('投稿しました'); if (after) after(); }, 380);
       };
