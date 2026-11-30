@@ -731,27 +731,27 @@ const B = '[ブランド]';
 const g = (id, name, cat, type, w, src, extra) => Object.assign({ id, name, brand:B, cat, type, w, src, fav:false, status:'owned', use:[6,4] }, extra || {});
 const SEED = {
   gear: [
-    g('g1','シングルウォールテント 2P','tent','テント',980,'ai',{fav:true,use:[6,5],price:52000}),
-    g('g2','ツェルト','tent','ツェルト',280,'ok',{use:[6,2]}),
-    g('g3','ダウン寝袋 0℃','sleep','寝袋',620,'ok',{fav:true,use:[6,5],comfort:0}),
-    g('g4','エアマット レギュラー','sleep',null,340,'un',{use:[6,5]}),
-    g('g5','40L ザック','backpack','ザック',1150,'ok',{use:[6,6]}),
-    g('g6','スタッフサック 3点','small','スタッフサック',60,'ok'),
-    g('g18','サコッシュ','backpack','サブバッグ',95,'ok',{use:[6,4]}),
-    g('g7','チタンクッカー 750','cook','クッカー',103,'ok',{fav:true,use:[6,6]}),
-    g('g8','ガスストーブ','cook','ストーブ',88,'ai',{use:[6,5]}),
-    g('g9','フリースジャケット','clothing','中間着',310,'ok'),
-    g('g10','レインジャケット','rain','レインウェア上',290,'ok',{use:[6,6]}),
-    g('g11','レインパンツ','rain','レインウェア下',220,'un'),
-    g('g12','トレッキングシューズ','footwear','登山靴',1240,'ok',{use:[6,6]}),
-    g('g13','ヘッドランプ 400','light','ヘッドランプ',75,'ai',{use:[6,6],photos:['ph20','ph21']}),
-    g('g14','ファーストエイドキット','safety','救急セット',180,'ok',{use:[6,6]}),
-    g('g15','モバイルバッテリー 10000','electronics','バッテリー',190,'ok'),
+    g('g1','カゼマチ 2P','tent','テント',980,'ai',{fav:true,use:[6,5],price:52000}),
+    g('g2','ミネ ツェルト','tent','ツェルト',280,'ok',{use:[6,2]}),
+    g('g3','ユキホタル 450','sleep','寝袋',620,'ok',{fav:true,use:[6,5],comfort:0}),
+    g('g4','ソラネ マット R','sleep',null,340,'un',{use:[6,5]}),
+    g('g5','オネスジ 40','backpack','ザック',1150,'ok',{use:[6,6]}),
+    g('g6','シズク サック 3点','small','スタッフサック',60,'ok'),
+    g('g18','ミチクサ サコッシュ','backpack','サブバッグ',95,'ok',{use:[6,4]}),
+    g('g7','ヒダマリ ポット 750','cook','クッカー',103,'ok',{fav:true,use:[6,6]}),
+    g('g8','ホムラ ストーブ','cook','ストーブ',88,'ai',{use:[6,5]}),
+    g('g9','ユウナギ フリース','clothing','中間着',310,'ok'),
+    g('g10','ハレマ ジャケット','rain','レインウェア上',290,'ok',{use:[6,6]}),
+    g('g11','ハレマ パンツ','rain','レインウェア下',220,'un'),
+    g('g12','イワネ トレック','footwear','登山靴',1240,'ok',{use:[6,6]}),
+    g('g13','ホタルビ 400','light','ヘッドランプ',75,'ai',{use:[6,6],photos:['ph20','ph21']}),
+    g('g14','マモリ キット S','safety','救急セット',180,'ok',{use:[6,6]}),
+    g('g15','トモシビ 10000','electronics','バッテリー',190,'ok'),
     g('g16','行動食セット 1日分','food','行動食',450,'ok'),
-    g('g17','ソフトボトル 1L','water','水筒',36,'ok'),
-    g('w1','ウルトラライト テント 1P','tent','テント',620,'ai',{plan:true,status:'wish',price:64000,replaces:'g1'}),
-    g('w2','エアマット ショート','sleep','マット',230,'ai',{status:'wish',price:18000,replaces:'g4'}),
-    g('r1','ザック 50L（旧）','backpack','ザック',1680,'ok',{status:'retired',retiredAt:'2025-04'})
+    g('g17','サワネ ボトル 1L','water','水筒',36,'ok'),
+    g('w1','クモノウエ UL 1P','tent','テント',620,'ai',{plan:true,status:'wish',price:64000,replaces:'g1'}),
+    g('w2','ソラネ マット S','sleep','マット',230,'ai',{status:'wish',price:18000,replaces:'g4'}),
+    g('r1','オネスジ 50（旧）','backpack','ザック',1680,'ok',{status:'retired',retiredAt:'2025-04'})
   ],
   lists: [
     { id:'L1', minTemp:-2, photos:[], name:'テント泊 2泊3日', status:'plan', date:'2026-12-06', days:3, packed:['g1','g3','g5','g7','g13'], unused:[], items:[['g1',1],['g3',1],['g4',1],['g5',1],['g6',1],['g7',1],['g8',1],['g9',1],['g10',1],['g11',1],['g13',1],['g14',1],['g15',1],['g16',3],['g17',2],['g12',1]] },
@@ -1149,7 +1149,7 @@ function openDetail(id, backLabel){
   s.addEventListener('click', e => onDetailClick(e, s, id));
 }
 // 運営が選んだ代表写真（ギア名 → [投稿ID, 写真ID]）。無ければタグ付き写真の一番新しいもの
-const REP_PHOTO = { 'ヘッドランプ 400':['O1','ph7'], '40L ザック':['P1','ph1'] };
+const REP_PHOTO = { 'ホタルビ 400':['O1','ph7'], 'オネスジ 40':['P1','ph1'] };
 // このギアがタグ付けされた投稿（投稿ごとに最初の1枚）
 function taggedPosts(x){
   const out = [];
@@ -1375,7 +1375,7 @@ function openAlt(id, back){
   let state = 'loading', added = new Set();
   const s = push(() => {
     const x = byId(id); if (!x) return nav(back, '') + '<div class="scroll"></div>';
-    const cands = [['A', .62, 1.4], ['B', .74, 1.1], ['C', .86, .8]].map(([k, r, p]) => ({ k, name:(x.type || 'ギア') + ' ライト ' + k, w:Math.round(x.w * r), price:Math.round((x.price || 20000) * p / 100) * 100 }));
+    const cands = [['A', .62, 1.4], ['B', .74, 1.1], ['C', .86, .8]].map(([k, r, p]) => ({ k, name:{ A:'カルミ', B:'トビネ', C:'ウスユキ' }[k] + ' ' + (x.type || 'ギア') + { A:' UL', B:' SL', C:' LT' }[k], w:Math.round(x.w * r), price:Math.round((x.price || 20000) * p / 100) * 100 }));
     let body;
     if (state === 'loading') body = '<div class="loading"><span class="spin"></span>AI が同じ種類のギアを探しています…</div><div class="skel"></div><div class="skel"></div><div class="skel"></div>';
     else body = '<p class="hint" style="padding-top:12px">今 '+wTxt(x.w)+' ・ 価格は参考値</p><div style="margin-top:6px">'+
@@ -1422,7 +1422,7 @@ function openNew(){
       '<div style="height:14px"></div>'+
       '<button type="button" class="bigbtn" data-cam>'+icon('camera', 30)+'<span><b>型番タグを撮影</b><small>AI が名前と重さを読み取ります</small></span></button>'+
       '<div class="or">または手で入力</div>'+
-      '<label class="field"><span>名前</span><input id="n-name" placeholder="例: レインジャケット"></label>'+
+      '<label class="field"><span>名前</span><input id="n-name" placeholder="例: ハレマ ジャケット"></label>'+
       '<label class="field"><span>ブランド</span><input id="n-brand" placeholder="分からなければ空欄で大丈夫"></label>'+
       '<label class="field"><span>重さ（g）</span><input id="n-w" inputmode="numeric" placeholder="分からなければ空欄"></label>'+
       '<div class="catpick" style="margin-top:-8px"><button type="button" class="chip on" data-wk="m">量った（実測）</button><button type="button" class="chip" data-wk="cat">カタログ・公表値</button></div>'+
@@ -1472,7 +1472,7 @@ function typeInto(input, text){
 }
 function openCamera(onDone){
   const c = el('<div class="camera"><div class="vf"><div class="msg">タグを枠の中に入れてください</div>'+
-    '<div class="tagcard">MODEL: WS-01<br>WIND SHELL<br>WEIGHT: 95g<br>SIZE: M<br>[BRAND]</div><div class="frame"></div><div class="flashw"></div></div>'+
+    '<div class="tagcard">MODEL: HAYATE SHELL<br>WIND SHELL<br>WEIGHT: 95g<br>SIZE: M<br>[BRAND]</div><div class="frame"></div><div class="flashw"></div></div>'+
     '<div class="cbar"><button type="button" class="cx" aria-label="閉じる">'+icon('close', 26, '#fff')+'</button><button type="button" class="shutter" aria-label="撮影"><i></i></button></div></div>');
   app.appendChild(c); raf2(() => c.classList.add('on'));
   const close = () => { c.classList.remove('on'); setTimeout(() => c.remove(), 450); };
@@ -1482,7 +1482,7 @@ function openCamera(onDone){
     raf2(() => { fl.style.transition = ''; fl.style.opacity = 0; });
     c.querySelector('.frame').classList.add('ok');
     c.querySelector('.msg').innerHTML = '<span class="spin" style="display:inline-block;vertical-align:middle;border-color:#555;border-top-color:#fff;margin-right:8px"></span>AI が読み取っています…';
-    setTimeout(() => { close(); setTimeout(() => onDone({ name:'ウインドシェル', brand:B, w:95, cat:'clothing' }), 300); }, 1300);
+    setTimeout(() => { close(); setTimeout(() => onDone({ name:'ハヤテ シェル', brand:B, w:95, cat:'clothing' }), 300); }, 1300);
   };
 }
 
@@ -1715,7 +1715,7 @@ function openNewTrip(){
 
 /* ---------- 持ち物チェック（ルールで判断・無料） ---------- */
 // 山行の形: 日帰り／テント泊／小屋泊（たたき台で決めたもの。無ければ日数と名前から）
-const isSnowGear = x => /チェーンスパイク|アイゼン|クランポン/.test((x.type || '') + x.name);
+const isSnowGear = x => /スパイク|アイゼン|クランポン/.test((x.type || '') + x.name);
 const tripStyle = l => l.style || (l.days <= 1 ? 'day' : /小屋/.test(l.name) ? 'hut' : 'tent');
 const ownedBy = f => S.gear.filter(x => x.status === 'owned' && f(x));
 const inTrip = (l, f) => l.items.some(([gid]) => byId(gid) && f(byId(gid)));
@@ -2102,12 +2102,12 @@ function rowSwipe(row){
 }
 /* 持っていないギアを探す時の見本（架空）。[名前, カテゴリ, 種類, 重さ g, 参考価格] */
 const FIND = [
-  ['ザック 30L','backpack','ザック',720,28000], ['ソロテント 1P','tent','テント',1180,48000], ['タープ ライト','tent','タープ',290,19000],
-  ['ダウンキルト 5℃','sleep','寝袋',480,39000], ['クローズドセルマット','sleep','マット',400,6500],
-  ['アルコールストーブ','cook','ストーブ',30,4200], ['チタンマグ 450','cook','マグ',62,3800],
-  ['ウインドシェル','clothing','ウインドシェル',95,14000], ['ダウンジャケット','clothing','防寒着',380,32000],
-  ['チェーンスパイク','safety','チェーンスパイク',340,6000], ['ヘッドランプ 200','light','ヘッドランプ',60,4500],
-  ['浄水フィルター','water','浄水器',65,5500], ['サングラス','small','サングラス',28,9000], ['トレッキングポール 2本','other','ポール',420,16000]
+  ['ハヤセ 30','backpack','ザック',720,28000], ['カゼマチ 1P','tent','テント',1180,48000], ['ヒグラシ タープ','tent','タープ',290,19000],
+  ['ユキホタル キルト','sleep','寝袋',480,39000], ['ソラネ フォーム','sleep','マット',400,6500],
+  ['ホムラ アルコール','cook','ストーブ',30,4200], ['ヒダマリ マグ 450','cook','マグ',62,3800],
+  ['ハヤテ シェル','clothing','ウインドシェル',95,14000], ['ユキホタル フーディ','clothing','防寒着',380,32000],
+  ['シモバシラ スパイク','safety','チェーンスパイク',340,6000], ['ホタルビ 200','light','ヘッドランプ',60,4500],
+  ['サワネ フィルター','water','浄水器',65,5500], ['アサモヤ グラス','small','サングラス',28,9000], ['イワネ ポール 2本','other','ポール',420,16000]
 ].map(([name, cat, type, w, price], i) => ({ id:'f' + i, name, cat, type, w, price }));
 // ギアを追加: 持っている／気になる／探す（持っていないギア）を上で切り替えて、まとめて選ぶ。選んだ印は切り替えても残る。
 // 検索の言葉とカテゴリは 3 つで共通（自分のギアに無ければ、そのまま「探す」へ）
@@ -2120,7 +2120,7 @@ function openAddGear(s, l){
   const sel = new Set(), aiDone = new Set(); let seg = 'owned', q = '', cat = null, aiBusy = false, aiRun = 0;
   const hits = (k, anyCat) => { const m = gearMatcher(q); return itemsOf(k).filter(x => (anyCat || !cat || x.cat === cat) && m(x)); };
   const row = x => '<div class="gr" data-sel="'+x.id+'"><span class="chk'+(sel.has(x.id) ? ' on' : '')+'">'+(sel.has(x.id) ? icon('check', 16, 'var(--paper)') : '')+'</span>'+
-    '<span class="gt">'+esc(x.name)+(x.ai ? '<span class="badge b-ai">AI推定</span>' : '')+'<small>'+wTxt(x.w)+(seg !== 'owned' && x.price != null ? '　' + yen(x.price) : '')+'</small></span></div>';
+    '<span class="gt">'+esc(x.name)+(x.ai ? '<span class="badge b-ai">AI推定</span>' : '')+'<small>'+(x.type ? esc(x.type) + ' ・ ' : '')+wTxt(x.w)+(seg !== 'owned' && x.price != null ? '　' + yen(x.price) : '')+'</small></span></div>';
   const chipsHtml = () => { const cs = CATS.filter(c => itemsOf(seg).some(x => x.cat === c.id));
     return cs.length < 2 ? '' : [['', 'すべて']].concat(cs.map(c => [c.id, c.label])).map(([id, t]) => '<button type="button" class="chip'+((cat || '') === id ? ' on' : '')+'" data-agc="'+id+'">'+t+'</button>').join(''); };
   const listHtml = () => {
@@ -2211,30 +2211,30 @@ SEED.users = {
   koke: { name:'こけもも', handle:'kokemomo', bio:'小屋泊と雪山入門。重くても安心な派。', color:'#5A5A55', followers:51, following:40, followed:false }
 };
 SEED.posts = [
-  { id:'O1', author:'sora', list:'縦走 2泊3日', date:'2026-11-20', text:'シェルターをツェルトに替えて 400 g 減。夜は少し寒かったので、マットは厚めに戻すつもり。', photos:['ph7','ph8'], ptags:{ph7:['ヘッドランプ 400','ダウン寝袋 0℃'], ph8:['ツェルト ライト']}, w:6420, unused:0, likes:24, liked:false,
-    items:[['ツェルト ライト','tent',300],['エアマット ショート','sleep',230],['ザック 30L','backpack',720],['チタンクッカー 550','cook',78],['ウインドシェル','clothing',95],['ダウン寝袋 0℃','sleep',620],['ヘッドランプ 400','light',75]] },
-  { id:'O2', author:'haru', list:'日帰り 紅葉', date:'2026-11-18', text:'行動食はナッツとドライフルーツ。ソフトボトル 2 本で足りた。', photos:['ph9'], ptags:{ph9:['ソフトボトル 1L']}, w:2650, unused:1, likes:9, liked:true,
-    items:[['ソフトボトル 1L','water',36],['ヘッドランプ 200','light',60],['ウインドシェル','clothing',95],['デイパック 20L','backpack',480]] },
-  { id:'O3', author:'koke', list:'小屋泊 1泊', date:'2026-11-02', text:'初めての冬靴。重いけど安心感がちがう。', photos:['ph10'], ptags:{ph10:['40L ザック','冬靴']}, w:5120, unused:0, likes:15, liked:false,
-    items:[['冬靴','footwear',1650],['ダウンジャケット','clothing',380],['チェーンスパイク','safety',340],['40L ザック','backpack',1150],['ヘッドランプ 400','light',75]] },
-  { id:'P1', author:'me', trip:'L2', list:'日帰り ハイク', date:'2026-10-12', text:'朝は冷えたけど、歩き出したらレインだけで十分だった。行動食は半分余ったので次は減らす。', photos:['ph1','ph2','ph3'], ptags:{ph1:['40L ザック'], ph2:['ヘッドランプ 400','レインジャケット']}, w:2180, unused:1, likes:3, liked:false,
+  { id:'O1', author:'sora', list:'縦走 2泊3日', date:'2026-11-20', text:'シェルターをツェルトに替えて 400 g 減。夜は少し寒かったので、マットは厚めに戻すつもり。', photos:['ph7','ph8'], ptags:{ph7:['ホタルビ 400','ユキホタル 450'], ph8:['ミネ ツェルト UL']}, w:6420, unused:0, likes:24, liked:false,
+    items:[['ミネ ツェルト UL','tent',300],['ソラネ マット S','sleep',230],['ハヤセ 30','backpack',720],['ヒダマリ ポット 550','cook',78],['ハヤテ シェル','clothing',95],['ユキホタル 450','sleep',620],['ホタルビ 400','light',75]] },
+  { id:'O2', author:'haru', list:'日帰り 紅葉', date:'2026-11-18', text:'行動食はナッツとドライフルーツ。ソフトボトル 2 本で足りた。', photos:['ph9'], ptags:{ph9:['サワネ ボトル 1L']}, w:2650, unused:1, likes:9, liked:true,
+    items:[['サワネ ボトル 1L','water',36],['ホタルビ 200','light',60],['ハヤテ シェル','clothing',95],['ミチクサ 20','backpack',480]] },
+  { id:'O3', author:'koke', list:'小屋泊 1泊', date:'2026-11-02', text:'初めての冬靴。重いけど安心感がちがう。', photos:['ph10'], ptags:{ph10:['オネスジ 40','イワネ ウィンター']}, w:5120, unused:0, likes:15, liked:false,
+    items:[['イワネ ウィンター','footwear',1650],['ユキホタル フーディ','clothing',380],['シモバシラ スパイク','safety',340],['オネスジ 40','backpack',1150],['ホタルビ 400','light',75]] },
+  { id:'P1', author:'me', trip:'L2', list:'日帰り ハイク', date:'2026-10-12', text:'朝は冷えたけど、歩き出したらレインだけで十分だった。行動食は半分余ったので次は減らす。', photos:['ph1','ph2','ph3'], ptags:{ph1:['オネスジ 40'], ph2:['ホタルビ 400','ハレマ ジャケット']}, w:2180, unused:1, likes:3, liked:false,
     gear:['g5','g10','g13','g14','g16','g17'] },
   { id:'P2', author:'me', trip:'L4', list:'テント泊 1泊2日', date:'2026-09-20', text:'クッカーを替えてから朝の支度が早い。テント場は風が強め、ペグは長いのを持っていって正解。', photos:[], ptags:{}, w:7120, unused:2, likes:5, liked:false,
     gear:['g1','g3','g4','g5','g6','g7','g8','g10','g13','g14','g16','g17'] },
-  { id:'P3', author:'me', trip:'L5', list:'冬の小屋泊', date:'2026-02-08', text:'寝袋は0℃で足りた。フリースは小屋の中でずっと着ていた。', photos:['ph6'], ptags:{ph6:['ダウン寝袋 0℃','フリースジャケット']}, w:4380, unused:0, likes:1, liked:false,
+  { id:'P3', author:'me', trip:'L5', list:'冬の小屋泊', date:'2026-02-08', text:'寝袋は0℃で足りた。フリースは小屋の中でずっと着ていた。', photos:['ph6'], ptags:{ph6:['ユキホタル 450','ユウナギ フリース']}, w:4380, unused:0, likes:1, liked:false,
     gear:['g3','g5','g9','g13','g14'] }
 ];
 S.users = JSON.parse(JSON.stringify(SEED.users));
 S.posts = JSON.parse(JSON.stringify(SEED.posts));
 SEED.reviews = [
-  { id:'R1', gear:'ヘッドランプ 400', user:'sora', stars:5, text:'軽いのに明るい。電池の持ちも十分で、テント場で困らなかった。', date:'2026-11-02', trips:8, helpful:12 },
-  { id:'R2', gear:'ヘッドランプ 400', user:'haru', stars:4, text:'ボタンが少し固い。手袋だと押しにくい。', date:'2026-10-21', trips:3, helpful:5 },
-  { id:'R3', gear:'ヘッドランプ 400', user:'koke', stars:4, text:'赤色の明かりがあるのが地味に便利。小屋で周りを起こさない。', date:'2026-09-30', trips:5, helpful:3 },
-  { id:'R4', gear:'40L ザック', user:'koke', stars:4, text:'背面の通気が良くて夏も快適。雨蓋の収納は少なめ。', date:'2026-10-05', trips:10, helpful:7 },
-  { id:'R5', gear:'40L ザック', user:'sora', stars:3, text:'軽さを追うなら少し重い。でも背負い心地は抜群。', date:'2026-08-14', trips:4, helpful:9 },
-  { id:'R6', gear:'ダウン寝袋 0℃', user:'haru', stars:5, text:'0℃ 表記だけど 2℃ くらいが快適の目安。ダウンジャケットを足せば −3℃ でも眠れた。', date:'2026-11-10', trips:6, helpful:15 },
-  { id:'R7', gear:'ソフトボトル 1L', user:'koke', stars:5, text:'飲み終わったら丸めて小さくなる。', date:'2026-07-19', trips:12, helpful:4 },
-  { id:'R8', gear:'チタンクッカー 750', user:'sora', stars:4, text:'ガス缶とバーナーがぴったり収まる。', date:'2026-06-02', trips:9, helpful:6 }
+  { id:'R1', gear:'ホタルビ 400', user:'sora', stars:5, text:'軽いのに明るい。電池の持ちも十分で、テント場で困らなかった。', date:'2026-11-02', trips:8, helpful:12 },
+  { id:'R2', gear:'ホタルビ 400', user:'haru', stars:4, text:'ボタンが少し固い。手袋だと押しにくい。', date:'2026-10-21', trips:3, helpful:5 },
+  { id:'R3', gear:'ホタルビ 400', user:'koke', stars:4, text:'赤色の明かりがあるのが地味に便利。小屋で周りを起こさない。', date:'2026-09-30', trips:5, helpful:3 },
+  { id:'R4', gear:'オネスジ 40', user:'koke', stars:4, text:'背面の通気が良くて夏も快適。雨蓋の収納は少なめ。', date:'2026-10-05', trips:10, helpful:7 },
+  { id:'R5', gear:'オネスジ 40', user:'sora', stars:3, text:'軽さを追うなら少し重い。でも背負い心地は抜群。', date:'2026-08-14', trips:4, helpful:9 },
+  { id:'R6', gear:'ユキホタル 450', user:'haru', stars:5, text:'0℃ 表記だけど 2℃ くらいが快適の目安。ダウンジャケットを足せば −3℃ でも眠れた。', date:'2026-11-10', trips:6, helpful:15 },
+  { id:'R7', gear:'サワネ ボトル 1L', user:'koke', stars:5, text:'飲み終わったら丸めて小さくなる。', date:'2026-07-19', trips:12, helpful:4 },
+  { id:'R8', gear:'ヒダマリ ポット 750', user:'sora', stars:4, text:'ガス缶とバーナーがぴったり収まる。', date:'2026-06-02', trips:9, helpful:6 }
 ];
 S.reviews = JSON.parse(JSON.stringify(SEED.reviews));
 const postById = id => S.posts.find(p => p.id === id);
