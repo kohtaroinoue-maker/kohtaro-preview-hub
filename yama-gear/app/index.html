@@ -330,13 +330,14 @@ input{font:inherit;color:inherit}
 .fab:active{transform:scale(.92)}
 .fab.hide{transform:translateY(90px) scale(.7);opacity:0;pointer-events:none}
 .screen.pushed > .fab{bottom:calc(22px + var(--bottom))}
-/* ギアを追加するシート: 上の切り替え（持っている／気になる／探す）は、一覧を送っても残す */
+/* ギアを追加するシート: 上の切り替え（持っている／持っていない）は、一覧を送っても残す */
 .agtop{position:sticky;top:0;z-index:3;background:var(--paper);padding-bottom:10px}
 .agtop .segc{margin:10px 20px 0}
 .agtop .searchRow{margin:12px 20px 0}
 .agtop .segc button small{font-size:11px;font-weight:500;margin-left:5px;opacity:.7}
 .agtop .segc button small:empty{display:none}
 #ag-chips{padding:4px 20px 0}
+#ag-chips [data-agstar]{display:inline-flex;align-items:center;justify-content:center;padding:0 11px}
 .agmore{display:flex;padding:0 20px 10px}
 .agdest{flex:none;display:inline-flex;align-items:center;gap:2px;min-height:32px;padding:0 6px 0 10px;border:1px solid var(--line);font-size:12.5px;color:var(--ink);white-space:nowrap}
 .agdest .dn{display:inline-flex;transform:rotate(90deg);opacity:.6}
@@ -2118,42 +2119,46 @@ const FIND = [
   ['シモバシラ スパイク','safety','チェーンスパイク',340,6000], ['ホタルビ 200','light','ヘッドランプ',60,4500],
   ['サワネ フィルター','water','浄水器',65,5500], ['アサモヤ グラス','small','サングラス',28,9000], ['イワネ ポール 2本','other','ポール',420,16000]
 ].map(([name, cat, type, w, price], i) => ({ id:'f' + i, name, cat, type, w, price }));
-// ギアを追加: 持っている／気になる／探す（持っていないギア）を上で切り替えて、まとめて選ぶ。選んだ印は切り替えても残る。
-// 検索の言葉とカテゴリは 3 つで共通（自分のギアに無ければ、そのまま「探す」へ）
+// ギアを追加: 持っている／持っていない を上で切り替えて、まとめて選ぶ。選んだ印は切り替えても残る。
+// 星は同じ場所に出す: 持っている側の ★＝お気に入り、持っていない側の ★＝気になる。★ のチップで、今見ている側の星だけに絞る。
+// 持っていない側は、自分の「気になる」と、持っていないギアの検索（見本・AI）を合わせた物。検索の言葉とカテゴリは両方で共通
 function openAddGear(s, l){
   const inList = new Set(l.items.map(i => i[0]));
   const mine = { owned:S.gear.filter(x => x.status === 'owned' && !inList.has(x.id)), wish:S.gear.filter(x => x.status === 'wish' && !inList.has(x.id)) };
   const extra = [];   // 「AI で調べる」で見つけた物（このシートを開いている間だけ）
-  const itemsOf = k => k === 'find' ? FIND.concat(extra).filter(f => !S.gear.some(x => x.name === f.name)) : mine[k];
-  const SEGS = [['owned', '持っている'], ['wish', '気になる'], ['find', '探す']];
-  const sel = new Set(), aiDone = new Set(); let seg = 'owned', q = '', cat = null, aiBusy = false, aiRun = 0;
-  const hits = (k, anyCat) => { const m = gearMatcher(q); return itemsOf(k).filter(x => (anyCat || !cat || x.cat === cat) && m(x)); };
+  const itemsOf = k => k === 'not' ? mine.wish.concat(FIND.concat(extra).filter(f => !S.gear.some(x => x.name === f.name))) : mine.owned;
+  const SEGS = [['owned', '持っている'], ['not', '持っていない']];
+  const sel = new Set(), aiDone = new Set(); let seg = 'owned', q = '', cat = null, starOnly = false, aiBusy = false, aiRun = 0;
+  const starred = x => x.status === 'wish' || !!x.fav;   // 持っている＝お気に入り、持っていない＝気になる
+  const hits = (k, anyCat) => { const m = gearMatcher(q); return itemsOf(k).filter(x => (anyCat || ((!cat || x.cat === cat) && (!starOnly || starred(x)))) && m(x)); };
   // 入れる先（ベース／食料・水／行動着）。選んだ行に出す。初めはそのギアのいつもの数え方、押すと変えられる
   const dest = new Map();
   const tagOf = x => dest.get(x.id) || (l.wtag || {})[x.id] || defaultTag(x);
   const row = x => '<div class="gr" data-sel="'+x.id+'"><span class="chk'+(sel.has(x.id) ? ' on' : '')+'">'+(sel.has(x.id) ? icon('check', 16, 'var(--paper)') : '')+'</span>'+
-    '<span class="gt">'+esc(x.name)+(x.ai ? '<span class="badge b-ai">AI推定</span>' : '')+'<small>'+(x.type ? esc(x.type) + ' ・ ' : '')+wTxt(x.w)+(seg !== 'owned' && x.price != null ? '　' + yen(x.price) : '')+'</small></span>'+
+    '<span class="gt">'+esc(x.name)+(starred(x) ? '<span class="wst" role="img" aria-label="'+(x.status === 'wish' ? '気になる' : 'お気に入り')+'">'+icon('star_on', 13, 'var(--ink)')+'</span>' : '')+(x.ai ? '<span class="badge b-ai">AI推定</span>' : '')+'<small>'+(x.type ? esc(x.type) + ' ・ ' : '')+wTxt(x.w)+(seg !== 'owned' && x.price != null ? '　' + yen(x.price) : '')+'</small></span>'+
     (sel.has(x.id) ? '<button type="button" class="agdest t-'+tagOf(x)+'" data-dest="'+x.id+'" aria-label="入れる先を変える">'+WTAG[tagOf(x)]+'<span class="dn">'+icon('chev', 12)+'</span></button>' : '')+'</div>';
-  const chipsHtml = () => { const cs = CATS.filter(c => itemsOf(seg).some(x => x.cat === c.id));
-    return cs.length < 2 ? '' : [['', 'すべて']].concat(cs.map(c => [c.id, c.label])).map(([id, t]) => '<button type="button" class="chip'+((cat || '') === id ? ' on' : '')+'" data-agc="'+id+'">'+t+'</button>').join(''); };
+  const chipsHtml = () => { const all = itemsOf(seg), cs = CATS.filter(c => all.some(x => x.cat === c.id));
+    if (!all.length) return '';
+    return '<button type="button" class="chip'+(starOnly ? ' on' : '')+'" data-agstar aria-pressed="'+starOnly+'" aria-label="'+(seg === 'owned' ? 'お気に入りだけ' : '気になるだけ')+'">'+icon('star_on', 14)+'</button>'+
+      (cs.length < 2 ? '' : [['', 'すべて']].concat(cs.map(c => [c.id, c.label])).map(([id, t]) => '<button type="button" class="chip'+((cat || '') === id ? ' on' : '')+'" data-agc="'+id+'">'+t+'</button>').join('')); };
   const listHtml = () => {
     const its = hits(seg), name = queryText(q);
     let h = CATS.map(c => { const v = its.filter(x => x.cat === c.id);
       return v.length ? '<div class="sec"><span class="h">'+c.label+'</span><span class="label">'+c.en+'</span></div>'+v.map(row).join('') : ''; }).join('');
     if (!its.length) {
-      if (!q && !cat) h = '<div class="empty">'+(seg === 'wish' ? '気になるギアはありません。' : '追加できるギアがありません。')+'</div>';
-      else { const n = seg === 'find' ? 0 : hits('find', true).length;   // 自分のギアに無ければ、同じ言葉のまま「探す」へ
+      if (!q && !cat) h = '<div class="empty">'+(starOnly ? (seg === 'owned' ? 'お気に入りはありません。' : '気になるギアはありません。') : '追加できるギアがありません。')+'</div>';
+      else { const n = seg === 'not' ? 0 : hits('not', true).length;   // 持っているギアに無ければ、同じ言葉のまま「持っていない」へ
         h = '<div class="empty" style="padding-bottom:12px">見つかりませんでした。</div>'+
-          (seg === 'find' ? '' : '<div class="agmore"><button type="button" class="mini" data-tofind>'+icon('search', 15)+'持っていないギアから探す'+(n ? '（' + n + '）' : '')+'</button></div>'); }
+          (seg === 'not' ? '' : '<div class="agmore"><button type="button" class="mini" data-tofind>'+icon('search', 15)+'持っていないギアから探す'+(n ? '（' + n + '）' : '')+'</button></div>'); }
     }
     // 見本に無い製品は、名前から AI に調べてもらう
-    if (seg === 'find' && name && !aiDone.has(normQ(name)) && !FIND.concat(extra).some(x => normQ(x.name) === normQ(name)))
+    if (seg === 'not' && !starOnly && name && !aiDone.has(normQ(name)) && !itemsOf('not').some(x => normQ(x.name) === normQ(name)))
       h += aiBusy ? '<div class="loading" style="padding:14px 20px"><span class="spin"></span>AI が調べています…</div>'
         : '<div class="agmore"><button type="button" class="mini" data-ai>'+icon('ai', 15)+'「'+esc(name)+'」を AI で調べる</button></div>';
     return h;
   };
   openSheet({ title:'ギアを追加', right:'追加', tall:true,
-    body:'<div class="agtop"><div class="segc" id="ag-seg"><i class="thumb" style="width:33.3333%"></i>'+
+    body:'<div class="agtop"><div class="segc" id="ag-seg"><i class="thumb" style="width:50%"></i>'+
         SEGS.map(([k, t]) => '<button type="button" class="'+(k === seg ? 'on' : '')+'" data-seg="'+k+'">'+t+'<small class="num"></small></button>').join('')+'</div>'+
       '<div class="searchRow"><label class="search">'+icon('search', 18, 'var(--mute)')+'<input id="ag-q" type="search" enterkeyhint="search" placeholder="'+Q_HINT+'" autocomplete="off"></label></div></div>'+
       '<div class="chips" id="ag-chips"></div><div id="ag-list"></div>',
@@ -2175,18 +2180,18 @@ function openAddGear(s, l){
         // 検索している間は、3 つそれぞれに何件あるかを出す
         sh.querySelectorAll('[data-seg]').forEach(x => { x.classList.toggle('on', x.dataset.seg === seg); x.querySelector('small').textContent = q ? hits(x.dataset.seg, true).length : ''; });
       };
-      const setSeg = (k, focus) => {
+      const setSeg = k => {
         seg = k; if (cat && !itemsOf(seg).some(x => x.cat === cat)) cat = null;
         sh.querySelector('#ag-seg .thumb').style.transform = 'translateX(' + SEGS.findIndex(v => v[0] === seg) * 100 + '%)';
         paint(); body.scrollTop = 0;
-        if (focus && seg === 'find' && !q) qi.focus();   // 「探す」は、基本は検索から
       };
       sync(); paint();
       qi.addEventListener('input', () => { q = qi.value.trim(); aiRun++; aiBusy = false; paint(); });
       qi.addEventListener('keydown', e => { if (e.key === 'Enter') qi.blur(); });
       sh.addEventListener('click', e => {
-        const sg = e.target.closest('[data-seg]'); if (sg) return setSeg(sg.dataset.seg, true);
-        if (e.target.closest('[data-tofind]')) return setSeg('find', false);
+        const sg = e.target.closest('[data-seg]'); if (sg) return setSeg(sg.dataset.seg);
+        if (e.target.closest('[data-tofind]')) { starOnly = false; return setSeg('not'); }
+        if (e.target.closest('[data-agstar]')) { starOnly = !starOnly; paint(); body.scrollTop = 0; return; }
         const ch = e.target.closest('[data-agc]'); if (ch) { cat = ch.dataset.agc || null; paint(); body.scrollTop = 0; return; }
         if (e.target.closest('[data-ai]')) {
           const name = queryText(q), run = ++aiRun; aiBusy = true; paint();
@@ -2208,10 +2213,10 @@ function openAddGear(s, l){
         paintRow(id); sync();
       });
       b.onclick = () => {
-        // 「探す」で選んだ持っていないギアは、「気になる」に登録してから山行に入れる
+        // まだ登録していない持っていないギアは、「気になる」に登録してから山行に入れる
         const ids = []; let found = 0;
         sel.forEach(id => {
-          const f = FIND.concat(extra).find(x => x.id === id);
+          const f = FIND.concat(extra).find(x => x.id === id);   // 見本・AI で見つけた、まだ登録していないギア
           let gid = id;
           if (f) {
             const it = { id:'n' + (seq++), name:f.name, brand:f.ai ? '—' : B, cat:f.cat, type:f.type, cw:f.w, m:null, src:f.ai ? 'ai' : 'cat', fav:false, status:'wish', price:f.price, use:null };
@@ -2319,9 +2324,9 @@ function openPostDetail(pid, back){
     const po = postById(pid); if (!po) return nav(back, '') + '<div class="scroll"></div>';
     let gearHtml;
     if (po.gear) gearHtml = po.gear.map(byId).filter(Boolean).map(x => '<div class="gr" data-open="'+x.id+'"><span class="gi">'+icon(x.cat, 22)+'</span><span class="gt">'+esc(x.name)+'</span><span class="gv">'+wTxt(x.w)+'</span>'+icon('chev', 16, 'var(--faint)')+'</div>').join('');
-    else gearHtml = po.items.map((it, i) =>
-      '<div class="gr" data-pub="'+i+'"><span class="gi">'+icon(it[1], 22)+'</span><span class="gt">'+esc(it[0])+'<small>'+wTxt(it[2])+'</small></span>'+
-      (ownedOf(it[0]) ? '<span class="gv" style="font-size:12.5px">持っている</span>' : wishStar(it[0], 'data-want="'+i+'"'))+icon('chev', 16, 'var(--faint)')+'</div>').join('');
+    else gearHtml = po.items.map((it, i) => { const own = ownedOf(it[0]);   // 星は同じ場所: 持っている＝お気に入り、持っていない＝気になる
+      return '<div class="gr" data-pub="'+i+'"><span class="gi">'+icon(it[1], 22, 'var(--ink)', !own)+'</span><span class="gt">'+esc(it[0])+'<small>'+(own ? '持っている ・ ' : '')+wTxt(it[2])+'</small></span>'+
+      (own ? '<button type="button" class="star" data-fav="'+own.id+'" aria-pressed="'+!!own.fav+'" aria-label="お気に入り">'+icon(own.fav ? 'star_on' : 'star', 22, 'var(--ink)')+'</button>' : wishStar(it[0], 'data-want="'+i+'"'))+icon('chev', 16, 'var(--faint)')+'</div>'; }).join('');
     const tagNames = [...new Set(Object.values(po.ptags || {}).flat())];
     return nav(back, po.list) + '<div class="scroll">'+postHtml(po, true).replace('class="post"', 'class="post" style="border-top:0"')+
       (tagNames.length ? '<div class="ghead" style="padding-top:8px"><b>写真に写っているギア</b><span class="label">TAGS</span></div><div class="catpick">'+tagNames.map(nm => '<button type="button" class="chip" data-gname="'+esc(nm)+'">'+icon('type', 13)+' '+esc(nm)+'</button>').join('')+'</div>' : '')+
@@ -2334,6 +2339,7 @@ function openPostDetail(pid, back){
     const gn = e.target.closest('[data-gname]');
     if (gn) { const po = postById(pid), it = (po.items || []).find(i => i[0] === gn.dataset.gname), g = S.gear.find(x => x.name === gn.dataset.gname);
       return openGearPage(gn.dataset.gname, it ? it[1] : (g ? g.cat : 'other'), it ? it[2] : (g ? g.w : 0), '戻る'); }
+    const fv = e.target.closest('[data-fav]'); if (fv) return toggleFav(fv.dataset.fav);
     const w = e.target.closest('[data-want]');
     if (w) { const it = postById(pid).items[+w.dataset.want]; toggleWish(it[0], it[1], it[2]); return; }
     const pb = e.target.closest('[data-pub]');
