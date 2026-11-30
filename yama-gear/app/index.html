@@ -257,6 +257,12 @@ input{font:inherit;color:inherit}
 .post[data-openpost]{cursor:pointer;transition:background .12s}
 .post[data-openpost]:active{background:var(--press)}
 .pfoot{display:flex;align-items:flex-end;gap:10px}
+.ph .pmore{margin:-8px -12px -8px auto}
+.pacts{display:flex;align-items:center;gap:2px;margin:6px 0 0 -6px}
+.pacts .like{margin-left:0;padding:0 6px;font-size:14px}
+.pshare{min-height:36px;padding:0 6px;display:inline-flex;align-items:center}
+.pshare:active svg{transform:scale(.85)}
+.post .pacts + p{margin-top:2px}
 .pfoot .pf,.pfoot p{flex:1;min-width:0}
 .mpost{position:relative;margin:0 20px;padding:12px 0;border-top:1px solid var(--hair);cursor:pointer}
 .mpost:active{background:var(--press)}
@@ -280,7 +286,14 @@ input{font:inherit;color:inherit}
 .pname h2{font-family:var(--serif);font-weight:900;font-size:21px;margin:0}
 .pname p{font-size:14px;line-height:1.75;margin:6px 0 0}
 .pact{padding:14px 20px 0}
-.pact .btn{min-height:38px;font-size:14px}
+.pact{display:flex;gap:8px}
+.pact .btn{flex:1;min-height:38px;font-size:14px;padding:0 8px}
+.pact .btn .dn{display:inline-flex;transform:rotate(90deg);margin-left:4px;opacity:.6}
+.pgrid3{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:12px}
+.pgtile{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.pgtile.txt{background:var(--hair);padding:8px;font-family:var(--serif);font-weight:700;font-size:13px;line-height:1.4;text-align:center}
+.pgtile .pgn{position:absolute;top:5px;right:5px;display:flex;align-items:center;gap:2px;background:rgba(20,20,20,.55);color:#fff;font-size:10.5px;padding:1px 5px;border-radius:8px}
+.pgtile:active{opacity:.7}
 
 /* Trip */
 .hero{margin:16px 20px 4px;padding:16px;border:1.5px solid var(--ink);cursor:pointer;transition:background .12s,transform .12s;position:relative}
@@ -2505,13 +2518,34 @@ function renderHome(){
   let last = sc2.scrollTop;
   sc2.addEventListener('scroll', () => { const y = sc2.scrollTop; if (Math.abs(y - last) > 6) { fab.classList.toggle('hide', y > last && y > 80); last = y; } }, { passive:true });
 }
+// 投稿の形は、よく使われている SNS（Instagram など）にそろえる: 見出しの右に …、写真のすぐ下の左に ♡（いいね）と ✈（送る）、その下に本文
 function postHtml(po, full){
   const u = S.users[po.author];
   const photo = photoGrid(po.photos, po.ptags);
   return '<article class="post" data-post-id="'+po.id+'"'+(full ? '' : ' data-openpost="'+po.id+'"')+'>'+
-    '<div class="ph">'+avatar(po.author, 40)+'<div class="pu"><b data-user="'+po.author+'">'+esc(u.name)+'</b><span class="small">@'+u.handle+' ・ '+shortDate(po.date)+'</span></div></div>'+
+    '<div class="ph">'+avatar(po.author, 40)+'<div class="pu"><b data-user="'+po.author+'">'+esc(u.name)+'</b><span class="small">@'+u.handle+' ・ '+shortDate(po.date)+'</span></div>'+
+      '<button type="button" class="iconbtn pmore" data-postmore="'+po.id+'" aria-label="その他">'+icon('more', 22, 'var(--mute)')+'</button></div>'+
     '<div class="pt">'+esc(po.list)+'</div>'+photo+
-    '<p>'+esc(po.text)+'</p><div class="pfoot"><div class="pf"><span>背負った重さ '+wTxt(po.w)+(po.wKind ? '（'+po.wKind+'）' : '')+'</span><span>ギア '+gearCount(po)+' 点</span>'+'</div>'+likeBtn(po)+'</div></article>';
+    '<div class="pacts">'+likeBtn(po)+'<button type="button" class="pshare" data-share="'+po.id+'" aria-label="送る">'+icon('send', 21, 'var(--mute)')+'</button></div>'+
+    (po.text ? '<p>'+esc(po.text)+'</p>' : '')+
+    '<div class="pf"><span>背負った重さ '+wTxt(po.w)+(po.wKind ? '（'+po.wKind+'）' : '')+'</span><span>ギア '+gearCount(po)+' 点</span></div></article>';
+}
+// 投稿の …（自分の投稿: リンクをコピー・削除／ほかの人: リンクをコピー・ミュート・報告する）
+async function postMore(pid){
+  const po = postById(pid); if (!po) return;
+  const mine = po.author === 'me';
+  const r = await actionSheet(mine ? [{ label:'リンクをコピー', value:'c' }, { label:'削除', value:'d', danger:true }]
+    : [{ label:'リンクをコピー', value:'c' }, { label:'ミュート', value:'m' }, { label:'報告する', value:'r', danger:true }]);
+  if (r === 'c') return toast('リンクをコピーしました');
+  if (r === 'm' || r === 'r') return toast('この試作では省略しています');
+  if (r === 'd') {
+    const ok = await dialog('投稿を削除しますか？', '山行とギアの記録は残ります。', [{ label:icon('close', 20, 'var(--ink)'), value:false }, { label:'削除', value:true, danger:true }]);
+    if (!ok) return;
+    const i = S.posts.indexOf(po); S.posts.splice(i, 1);
+    if (stack.length > 1 && stack[stack.length - 1].querySelector('[data-post-id="'+pid+'"]') && !stack[stack.length - 1].querySelector('[data-openpost="'+pid+'"]')) pop();   // 投稿の詳細を見ていたら戻る
+    refreshAll();
+    toast('投稿を削除しました', '元に戻す', () => { S.posts.splice(i, 0, po); refreshAll(); });
+  }
 }
 function toggleLike(id){
   const po = postById(id); po.liked = !po.liked; po.likes += po.liked ? 1 : -1;
@@ -2520,6 +2554,9 @@ function toggleLike(id){
 }
 function postClick(e, back){
   const lk = e.target.closest('[data-like]'); if (lk) { e.stopPropagation(); toggleLike(lk.dataset.like); return true; }
+  const pm = e.target.closest('[data-postmore]'); if (pm) { e.stopPropagation(); postMore(pm.dataset.postmore); return true; }
+  const sr = e.target.closest('[data-share]');
+  if (sr) { e.stopPropagation(); actionSheet([{ label:'リンクをコピー', value:'c' }, { label:'ほかのアプリで送る', value:'o' }]).then(r => { if (r) toast(r === 'c' ? 'リンクをコピーしました' : 'この試作では省略しています'); }); return true; }
   const us = e.target.closest('[data-user]'); if (us) { e.stopPropagation(); openProfile(us.dataset.user, back); return true; }
   const ph = e.target.closest('[data-ph]'), pa = ph && ph.closest('[data-post-id]');
   // 一覧（タイムライン・プロフィール）では写真を押しても投稿へ。投稿の詳細の中でだけ写真を大きく見る
@@ -2628,13 +2665,17 @@ function openProfile(uid, back){
     const nGear = me ? myVis.length : (gearList.match(/class="row"/g) || []).length;
     return nav(back, u.name, right) + '<div class="scroll">'+
       '<div class="prof">'+avatar(uid, 76)+
-        '<div class="pstats"><div><span class="num">'+posts.length+'</span><span class="small">投稿</span></div><div><span class="num">'+u.followers+'</span><span class="small">フォロワー</span></div><div><span class="num">'+u.following+'</span><span class="small">フォロー</span></div></div></div>'+
+        '<div class="pstats"><div><span class="num">'+posts.length+'</span><span class="small">投稿</span></div><div><span class="num">'+u.followers+'</span><span class="small">フォロワー</span></div><div><span class="num">'+u.following+'</span><span class="small">フォロー中</span></div></div></div>'+
       '<div class="pname"><h2>'+esc(u.name)+(me && PREF.acct === 'private' ? '<span class="plock" role="img" aria-label="非公開">'+icon('lock', 18, 'var(--mute)')+'</span>' : '')+'</h2><span class="small">@'+u.handle+'</span><p>'+esc(u.bio)+'</p></div>'+
-      '<div class="pact">'+(me ? '<button type="button" class="btn secondary block" data-fakep="プロフィール編集はこの試作では省略">プロフィールを編集</button>'
-        : '<button type="button" class="btn block '+(u.followed ? 'secondary' : 'primary')+'" data-follow>'+(u.followed ? 'フォロー中' : 'フォローする')+'</button>')+'</div>'+
+      // 自分: 編集とシェアを並べる。ほかの人: フォローする（フォロー中なら ⌄、押すと「フォローをやめる」）
+      '<div class="pact">'+(me ? '<button type="button" class="btn secondary" data-fakep="プロフィール編集はこの試作では省略">プロフィールを編集</button><button type="button" class="btn secondary" data-pshare>プロフィールをシェア</button>'
+        : '<button type="button" class="btn '+(u.followed ? 'secondary' : 'primary')+'" data-follow>'+(u.followed ? 'フォロー中<span class="dn">'+icon('chev', 13)+'</span>' : 'フォローする')+'</button><button type="button" class="btn secondary" data-pshare>シェア</button>')+'</div>'+
       '<div class="segc" id="ptabs" style="margin-top:16px"><i class="thumb" style="width:50%;transform:translateX('+(ptab === 'gear' ? 100 : 0)+'%)"></i>'+
         '<button type="button" class="'+(ptab === 'posts' ? 'on' : '')+'" data-ptab="posts">投稿 '+posts.length+'</button><button type="button" class="'+(ptab === 'gear' ? 'on' : '')+'" data-ptab="gear">ギア '+nGear+'</button></div>'+
-      (ptab === 'posts' ? '<div id="pposts">'+(posts.length ? posts.map(po => postHtml(po)).join('') : '<div class="empty">まだ投稿がありません。</div>')+'</div>'
+      // 投稿は 3 列の写真の粒（押すと投稿へ）。写真の無い投稿は山行の名前
+      (ptab === 'posts' ? '<div id="pposts">'+(posts.length ? '<div class="pgrid3">'+posts.map(po => po.photos.length
+          ? '<button type="button" class="pgtile" data-openpost="'+po.id+'" aria-label="'+esc(po.list)+'" style="background:'+phTint(po.photos[0])+'">'+icon('image', 26, '#7C93BC')+(po.photos.length > 1 ? '<span class="pgn">'+icon('image', 11, '#fff')+po.photos.length+'</span>' : '')+'</button>'
+          : '<button type="button" class="pgtile txt" data-openpost="'+po.id+'"><span>'+esc(po.list)+'</span></button>').join('')+'</div>' : '<div class="empty">まだ投稿がありません。</div>')+'</div>'
         : '<div class="list" style="padding-bottom:40px">'+(gearList || '<div class="empty">まだありません。</div>')+'</div>')+
       '<div style="height:40px"></div></div>';
   });
@@ -2642,7 +2683,12 @@ function openProfile(uid, back){
     const u = S.users[uid];
     const t = e.target.closest('[data-ptab]');
     if (t) { if (t.dataset.ptab === ptab) return; ptab = t.dataset.ptab; s.querySelector('#ptabs .thumb').style.transform = 'translateX(' + (ptab === 'gear' ? 100 : 0) + '%)'; s.querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('on', b === t)); setTimeout(() => s._render(), 220); return; }
-    if (e.target.closest('[data-follow]')) { u.followed = !u.followed; u.followers += u.followed ? 1 : -1; s._render(); if (u.followed) toast(u.name + ' さんをフォローしました'); return; }
+    if (e.target.closest('[data-follow]')) {
+      const go = () => { u.followed = !u.followed; u.followers += u.followed ? 1 : -1; s._render(); };
+      if (!u.followed) { go(); return toast(u.name + ' さんをフォローしました'); }
+      return void actionSheet([{ label:'フォローをやめる', value:'u', danger:true }]).then(r => { if (r) go(); });   // やめる時は一度確かめる
+    }
+    if (e.target.closest('[data-pshare]')) return void actionSheet([{ label:'リンクをコピー', value:'c' }, { label:'ほかのアプリで送る', value:'o' }]).then(r => { if (r) toast(r === 'c' ? 'リンクをコピーしました' : 'この試作では省略しています'); });
     if (e.target.closest('[data-settings]')) return openSettings();
     if (e.target.closest('[data-pgvis]')) return void choosePref('profileGear');
     const fk = e.target.closest('[data-fakep]'); if (fk) return toast(fk.dataset.fakep);
