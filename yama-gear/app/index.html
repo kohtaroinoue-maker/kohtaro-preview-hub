@@ -219,6 +219,9 @@ input{font:inherit;color:inherit}
 .swipe{position:relative;overflow:hidden;transition:height .26s var(--ease),opacity .26s}
 .swipe .del{position:absolute;right:0;top:0;bottom:0;width:84px;background:var(--red);color:#fff;font-weight:700;font-size:14px}
 .swipe .fg{position:relative;background:var(--paper);display:flex;align-items:center;gap:10px;padding:10px 12px 10px 20px;transition:transform .3s var(--ease);touch-action:pan-y}
+/* 足した行を光らせる時は、紙の色に戻す（透明に戻すと、裏の「移動／外す」が透けて見える） */
+@keyframes flashRow{0%,30%{background:var(--tint)}100%{background:var(--paper)}}
+.swipe .fg.flash{animation:flashRow 1.6s ease-out}
 .swipe .fg .rm{flex:1;min-width:0;cursor:pointer}
 .swipe .fg .nm{font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .swipe + .swipe .fg::before{content:'';position:absolute;top:0;left:54px;right:0;height:1px;background:var(--hair)}
@@ -325,6 +328,11 @@ input{font:inherit;color:inherit}
 .fab{position:absolute;right:18px;bottom:18px;width:58px;height:58px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,0,0,.25);z-index:7;transition:transform .3s var(--ease),opacity .25s}
 .fab:active{transform:scale(.92)}
 .fab.hide{transform:translateY(90px) scale(.7);opacity:0;pointer-events:none}
+.screen.pushed > .fab{bottom:calc(22px + var(--bottom))}
+/* ギアを追加するシート: 上の切り替え（持っている／気になる／探す）は、一覧を送っても残す */
+.agtop{position:sticky;top:0;z-index:3;background:var(--paper);padding-bottom:10px}
+.agtop .segc{margin:10px 20px 0}
+.agtop .searchRow{margin:12px 20px 0}
 /* ギア詳細の写真（人気の投稿から） */
 .gcar{position:relative;margin:0 0 6px}
 .gtrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
@@ -552,6 +560,7 @@ input{font:inherit;color:inherit}
 .toast{position:absolute;left:16px;right:16px;bottom:calc(72px + var(--bottom));z-index:95;background:var(--ink);color:var(--paper);display:flex;align-items:center;gap:12px;padding:12px 16px;font-size:14px;transform:translateY(16px);opacity:0;transition:transform .3s var(--ease),opacity .25s}
 .toast.on{transform:none;opacity:1}
 .toast.low{bottom:calc(20px + var(--bottom))}
+.toast.overfab{bottom:calc(96px + var(--bottom))}
 .toast span{flex:1}
 .toast button{color:#9DB8E8;font-weight:700}
 
@@ -803,7 +812,7 @@ let toastTimer;
 function toast(msg, action, onAction){
   document.querySelectorAll('.toast').forEach(t => t.remove());
   const t = el('<div class="toast" role="status"><span>'+esc(msg)+'</span>'+(action ? '<button type="button">'+action+'</button>' : '')+'</div>');
-  if (stack.length > 1) t.classList.add('low');
+  if (stack.length > 1) t.classList.add(stack[stack.length - 1].querySelector('.fab') ? 'overfab' : 'low'); // 右下の ＋ に重ねない
   else if (curTab === 'home') t.classList.add('high'); // 右下の投稿ボタンに重ねない
   app.appendChild(t);
   raf2(() => t.classList.add('on'));
@@ -1807,17 +1816,20 @@ function openList(lid){
       '<div class="bar" id="l-bar">'+catW.map((v, i) => '<i style="width:'+(tot ? v.w / tot * 100 : 0)+'%;background:'+BAR[Math.min(i, BAR.length - 1)]+'"></i>').join('')+'</div>'+
       '<div class="legend">'+catW.slice(0, 4).map((v, i) => '<span><i style="background:'+BAR[i]+'"></i>'+v.c.label+' '+wTxt(v.w)+'</span>').join('')+(catW.length > 4 ? '<span>ほか '+(catW.length - 4)+'</span>' : '')+'</div>'+
       (done ? '<div class="packhead"><span class="small">使わなかったギア <b class="num" style="font-size:15px;color:var(--ink)">'+l.unused.length+'</b> 点。丸を押すと切り替えられます</span></div>'
-        : packCheckCard(l)+'<div class="ghead" style="padding-top:22px"><b>持ち物</b><span class="label">ITEMS</span><button type="button" class="mini addg" data-addgear>'+icon('plus', 15)+'ギアを追加</button></div>'+
+        : packCheckCard(l)+'<div class="ghead" style="padding-top:22px"><b>持ち物</b><span class="label">ITEMS</span></div>'+
           '<div class="packhead" style="padding-top:6px"><div style="flex:1"><div class="small">パッキング <b class="num" style="font-size:15px;color:var(--ink)" id="pc">'+pc+'</b> / '+all+'</div><div class="pbar"><i style="width:'+(all ? pc / all * 100 : 0)+'%"></i></div></div>'+
           '<button type="button" class="chip'+(onlyLeft ? ' on' : '')+'" data-left>まだのものだけ</button></div>')+
-      (l.items.length ? rows : '<div class="empty">まだギアがありません。上の「ギアを追加」から選ぶか、前の山行からコピーできます。</div>')+
+      (l.items.length ? rows : '<div class="empty">まだギアがありません。右下の ＋ から選ぶか、前の山行からコピーできます。</div>')+
       (done ? '<div class="ghead" style="margin-top:10px"><b>この山行の投稿</b><span class="label">POSTS</span></div>'+
           (posts.length ? posts.map(po => '<div class="mpost" data-openpost="'+po.id+'"><div class="mp-h"><span class="label">'+po.date+'</span><b>'+esc(po.list)+'</b></div><div class="pfoot"><p>'+esc(po.text)+'</p>'+likeBtn(po)+'</div></div>').join('')
             : '<div class="empty" style="padding-top:4px">まだ投稿していません。</div>')
         : '')+
       '<div class="btnrow">'+(done
         ? (posts.length ? '' : '<button type="button" class="btn primary block" data-tpost>'+icon('pen', 16, 'var(--paper)')+'この山行を投稿する</button>')+'<button type="button" class="btn secondary block" data-copy>この持ち物で次の計画を作る</button>'
-        : '<button type="button" class="btn secondary block" data-addgear>'+icon('plus', 16)+'ギアを追加</button><button type="button" class="btn primary block" data-done>山行を完了</button>')+'</div></div>';
+        : '<button type="button" class="btn primary block" data-done>山行を完了</button>')+'</div>'+
+      // 持ち物を見ながらいつでも足せるように、＋ は右下に浮かせる（一番下まで送っても「山行を完了」に重ならない余白を取る）
+      (done ? '' : '<div style="height:56px"></div>')+'</div>'+
+      (done ? '' : '<button type="button" class="fab" data-addgear aria-label="ギアを追加">'+icon('plus', 26, 'var(--paper)')+'</button>');
   });
   s._after = sc => sc.querySelectorAll('.swipe').forEach(rowSwipe);
   s._after(s);
@@ -2045,29 +2057,73 @@ function rowSwipe(row){
   fg.addEventListener('pointerup', end); fg.addEventListener('pointercancel', end);
   fg.addEventListener('click', e => { if (row._justSwiped) { e.stopPropagation(); } else if (open && !e.target.closest('button')) { open = false; fg.style.transform = ''; e.stopPropagation(); } }, true);
 }
+/* 持っていないギアを探す時の見本（架空）。[名前, カテゴリ, 種類, 重さ g, 参考価格] */
+const FIND = [
+  ['ザック 30L','backpack','ザック',720,28000], ['ソロテント 1P','tent','テント',1180,48000], ['タープ ライト','tent','タープ',290,19000],
+  ['ダウンキルト 5℃','sleep','寝袋',480,39000], ['クローズドセルマット','sleep','マット',400,6500],
+  ['アルコールストーブ','cook','ストーブ',30,4200], ['チタンマグ 450','cook','マグ',62,3800],
+  ['ウインドシェル','clothing','ウインドシェル',95,14000], ['ダウンジャケット','clothing','防寒着',380,32000],
+  ['チェーンスパイク','safety','チェーンスパイク',340,6000], ['ヘッドランプ 200','light','ヘッドランプ',60,4500],
+  ['浄水フィルター','water','浄水器',65,5500], ['サングラス','small','サングラス',28,9000], ['トレッキングポール 2本','other','ポール',420,16000]
+].map(([name, cat, type, w, price], i) => ({ id:'f' + i, name, cat, type, w, price }));
+// ギアを追加: 持っている／気になる／探す（持っていないギア）を上で切り替えて、まとめて選ぶ。選んだ印は切り替えても残る
 function openAddGear(s, l){
   const inList = new Set(l.items.map(i => i[0]));
-  const cand = S.gear.filter(x => x.status !== 'retired' && !inList.has(x.id));
-  const sel = new Set();
+  const pool = {
+    owned: S.gear.filter(x => x.status === 'owned' && !inList.has(x.id)),
+    wish: S.gear.filter(x => x.status === 'wish' && !inList.has(x.id)),
+    find: FIND.filter(f => !S.gear.some(x => x.name === f.name))
+  };
+  const SEGS = [['owned', '持っている'], ['wish', '気になる'], ['find', '探す']];
+  const sel = new Set(); let seg = 'owned', q = '';
+  const row = x => '<div class="gr" data-sel="'+x.id+'"><span class="chk'+(sel.has(x.id) ? ' on' : '')+'">'+(sel.has(x.id) ? icon('check', 16, 'var(--paper)') : '')+'</span>'+
+    '<span class="gt">'+esc(x.name)+'<small>'+wTxt(x.w)+(seg !== 'owned' && x.price != null ? '　' + yen(x.price) : '')+'</small></span></div>';
+  const listHtml = () => {
+    const k = q.toLowerCase();
+    const its = pool[seg].filter(x => seg !== 'find' || !k || (x.name + ' ' + (x.type || '') + ' ' + CAT[x.cat].label).toLowerCase().includes(k));
+    if (!its.length) return '<div class="empty">'+(seg === 'find' ? '見つかりませんでした。' : seg === 'wish' ? '気になるギアはありません。' : '追加できるギアがありません。')+'</div>';
+    return CATS.map(c => { const v = its.filter(x => x.cat === c.id);
+      return v.length ? '<div class="sec"><span class="h">'+c.label+'</span><span class="label">'+c.en+'</span></div>'+v.map(row).join('') : ''; }).join('');
+  };
   openSheet({ title:'ギアを追加', right:'追加', tall:true,
-    body: cand.length ? CATS.map(c => { const its = cand.filter(x => x.cat === c.id); if (!its.length) return '';
-      return '<div class="sec"><span class="h">'+c.label+'</span><span class="label">'+c.en+'</span></div>'+its.map(x =>
-        '<div class="gr" data-sel="'+x.id+'"><span class="chk"></span><span class="gt">'+esc(x.name)+'<small>'+wTxt(x.w)+(x.status === 'wish' ? ' ・ 気になる' : '')+'</small></span></div>').join(''); }).join('')
-      : '<div class="empty">追加できるギアがありません。</div>',
+    body:'<div class="agtop"><div class="segc" id="ag-seg"><i class="thumb" style="width:33.3333%"></i>'+
+        SEGS.map(([k, t]) => '<button type="button" class="'+(k === seg ? 'on' : '')+'" data-seg="'+k+'">'+t+'</button>').join('')+'</div>'+
+      '<div class="searchRow" id="ag-search" style="display:none"><label class="search">'+icon('search', 18, 'var(--mute)')+'<input id="ag-q" type="search" placeholder="名前・種類で検索" autocomplete="off"></label></div></div>'+
+      '<div id="ag-list">'+listHtml()+'</div>',
     onMount:(sh, close) => {
-      const b = sh.querySelector('[data-r]'); b.disabled = true;
+      const b = sh.querySelector('[data-r]'), list = sh.querySelector('#ag-list'), sr = sh.querySelector('#ag-search'), qi = sh.querySelector('#ag-q');
+      const sync = () => { b.disabled = !sel.size; b.textContent = sel.size ? 'Add ' + sel.size : 'Add'; };
+      sync();
+      qi.addEventListener('input', () => { q = qi.value.trim(); list.innerHTML = listHtml(); });
       sh.addEventListener('click', e => {
+        const sg = e.target.closest('[data-seg]');
+        if (sg) {
+          seg = sg.dataset.seg;
+          sh.querySelector('#ag-seg .thumb').style.transform = 'translateX(' + SEGS.findIndex(v => v[0] === seg) * 100 + '%)';
+          sh.querySelectorAll('[data-seg]').forEach(x => x.classList.toggle('on', x === sg));
+          sr.style.display = seg === 'find' ? '' : 'none';
+          list.innerHTML = listHtml(); sh.querySelector('.sbody').scrollTop = 0;
+          return;
+        }
         const r = e.target.closest('[data-sel]'); if (!r) return;
         const id = r.dataset.sel; sel.has(id) ? sel.delete(id) : sel.add(id);
         const ck = r.querySelector('.chk'); ck.classList.toggle('on', sel.has(id)); ck.innerHTML = sel.has(id) ? icon('check', 16, 'var(--paper)') : '';
-        b.disabled = !sel.size; b.textContent = sel.size ? 'Add ' + sel.size : 'Add';
+        sync();
       });
       b.onclick = () => {
-        sel.forEach(id => l.items.push([id, 1]));
-        close(); s._render(); renderLists();
-        setTimeout(() => sel.forEach(id => { const r = s.querySelector('[data-row="'+id+'"] .fg'); if (r) r.classList.add('flash'); }), 200);
-        const tot = s.querySelector('#l-tot'); if (tot) { const v = listPack(l); tot.dataset.v = v; }
-        toast(sel.size + ' 件を追加しました');
+        // 「探す」で選んだ持っていないギアは、「気になる」に登録してから山行に入れる
+        const ids = []; let found = 0;
+        sel.forEach(id => {
+          const f = FIND.find(x => x.id === id);
+          if (!f) return ids.push(id);
+          const it = { id:'n' + (seq++), name:f.name, brand:B, cat:f.cat, type:f.type, cw:f.w, m:null, src:'cat', fav:false, status:'wish', price:f.price, use:null };
+          normGear(it); S.gear.push(it); ids.push(it.id); found++;
+        });
+        ids.forEach(id => l.items.push([id, 1]));
+        close();
+        if (found) refreshAll(); else { s._render(); renderLists(); }
+        setTimeout(() => ids.forEach(id => { const r = s.querySelector('[data-row="'+id+'"] .fg'); if (r) r.classList.add('flash'); }), 200);
+        toast(ids.length + ' 件を追加しました' + (found ? '（' + found + ' 件は「気になる」に登録）' : ''));
       };
     } });
 }
