@@ -273,6 +273,10 @@ input{font:inherit;color:inherit}
 .pact{display:flex;gap:8px}
 .pact .btn{flex:1;min-height:38px;font-size:14px;padding:0 8px}
 .pact .btn .dn{display:inline-flex;transform:rotate(90deg);margin-left:4px;opacity:.6}
+.pclip{overflow:hidden}
+.ptrack{display:flex;transition:transform .3s var(--ease)}
+.ppane{flex:none;width:100%;min-width:0}
+.ppane.off{height:0;overflow:hidden;visibility:hidden}
 .pgrid3{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:12px}
 .pgtile{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .pgtile.txt{background:var(--hair);padding:8px;font-family:var(--serif);font-weight:700;font-size:13px;line-height:1.4;text-align:center}
@@ -2683,17 +2687,59 @@ function openProfile(uid, back){
         : '<button type="button" class="btn '+(u.followed ? 'secondary' : 'primary')+'" data-follow>'+(u.followed ? 'フォロー中<span class="dn">'+icon('chev', 13)+'</span>' : 'フォローする')+'</button><button type="button" class="btn secondary" data-pshare>シェア</button>')+'</div>'+
       '<div class="segc" id="ptabs" style="margin-top:16px"><i class="thumb" style="width:50%;transform:translateX('+(ptab === 'gear' ? 100 : 0)+'%)"></i>'+
         '<button type="button" class="'+(ptab === 'posts' ? 'on' : '')+'" data-ptab="posts">投稿 '+posts.length+'</button><button type="button" class="'+(ptab === 'gear' ? 'on' : '')+'" data-ptab="gear">ギア '+nGear+'</button></div>'+
+      // 投稿とギアは横に並べておき、押しても下の中身を横に引いても滑って切り替わる（見えていない方は高さ 0）
       // 投稿は 3 列の写真の粒（押すと投稿へ）。写真の無い投稿は山行の名前
-      (ptab === 'posts' ? '<div id="pposts">'+(posts.length ? '<div class="pgrid3">'+posts.map(po => po.photos.length
+      '<div class="pclip"><div class="ptrack" id="ptrack" style="transform:translateX('+(ptab === 'gear' ? -100 : 0)+'%)">'+
+      '<div class="ppane'+(ptab === 'posts' ? '' : ' off')+'" data-pane="posts">'+(posts.length ? '<div class="pgrid3">'+posts.map(po => po.photos.length
           ? '<button type="button" class="pgtile" data-openpost="'+po.id+'" aria-label="'+esc(po.list)+'" style="background:'+phTint(po.photos[0])+'">'+icon('image', 26, '#7C93BC')+(po.photos.length > 1 ? '<span class="pgn">'+icon('image', 11, '#fff')+po.photos.length+'</span>' : '')+'</button>'
-          : '<button type="button" class="pgtile txt" data-openpost="'+po.id+'"><span>'+esc(po.list)+'</span></button>').join('')+'</div>' : '<div class="empty">まだ投稿がありません。</div>')+'</div>'
-        : '<div class="list" style="padding-bottom:40px">'+(gearList || '<div class="empty">まだありません。</div>')+'</div>')+
+          : '<button type="button" class="pgtile txt" data-openpost="'+po.id+'"><span>'+esc(po.list)+'</span></button>').join('')+'</div>' : '<div class="empty">まだ投稿がありません。</div>')+'</div>'+
+      '<div class="ppane'+(ptab === 'gear' ? '' : ' off')+'" data-pane="gear"><div class="list" style="padding-bottom:40px">'+(gearList || '<div class="empty">まだありません。</div>')+'</div></div></div></div>'+
       '<div style="height:40px"></div></div>';
   });
+  // 投稿／ギアの切り替え（上の切り替えを押しても、下の中身を横に引いても）
+  const setTab = t => {
+    const tr = s.querySelector('#ptrack'), th = s.querySelector('#ptabs .thumb');
+    ptab = t;
+    s.querySelectorAll('.ppane').forEach(p => p.classList.remove('off'));
+    tr.style.transition = ''; th.style.transition = '';
+    tr.style.transform = 'translateX(' + (t === 'gear' ? -100 : 0) + '%)';
+    th.style.transform = 'translateX(' + (t === 'gear' ? 100 : 0) + '%)';
+    s.querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('on', b.dataset.ptab === t));
+    clearTimeout(s._pt); s._pt = setTimeout(() => s.querySelectorAll('.ppane').forEach(p => p.classList.toggle('off', p.dataset.pane !== ptab)), 320);
+  };
+  // 横に引く: 指についてくる。左の端（28px）は「戻る」の引きなので使わない。縦に動いたらスクロールに任せる
+  let hx = null, hy = 0, hdx = 0, ht = 0, hdrag = false, eat = false;
+  s.addEventListener('pointerdown', e => {
+    if (e.button > 0 || !e.target.closest('#ptrack') || e.clientX - s.getBoundingClientRect().left <= 28) return;
+    hx = e.clientX; hy = e.clientY; hdx = 0; ht = performance.now(); hdrag = false;
+  });
+  s.addEventListener('pointermove', e => {
+    if (hx == null) return;
+    const dx = e.clientX - hx, dy = e.clientY - hy;
+    if (!hdrag) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { hx = null; return; }
+      if (Math.abs(dx) < 10) return;
+      hdrag = true; s.setPointerCapture(e.pointerId); clearTimeout(s._pt);
+      s.querySelectorAll('.ppane').forEach(p => p.classList.remove('off'));
+    }
+    const w = s.offsetWidth, can = ptab === 'posts' ? dx < 0 : dx > 0;
+    hdx = can ? Math.max(-w, Math.min(w, dx)) : dx / 4;   // 行けない向き（投稿で右・ギアで左）は少しだけ動く
+    const tr = s.querySelector('#ptrack'), th = s.querySelector('#ptabs .thumb');
+    tr.style.transition = 'none'; tr.style.transform = 'translateX(' + ((ptab === 'gear' ? -w : 0) + hdx) + 'px)';
+    th.style.transition = 'none'; th.style.transform = 'translateX(' + ((ptab === 'gear' ? 100 : 0) - (can ? hdx / w * 100 : 0)) + '%)';
+  });
+  const hEnd = () => {
+    if (hx == null) return; hx = null;
+    if (!hdrag) return; hdrag = false; eat = true; setTimeout(() => { eat = false; }, 60);
+    const w = s.offsetWidth, v = Math.abs(hdx) / Math.max(1, performance.now() - ht), can = ptab === 'posts' ? hdx < 0 : hdx > 0;
+    setTab(can && (Math.abs(hdx) > w * 0.25 || v > 0.5) ? (ptab === 'posts' ? 'gear' : 'posts') : ptab);
+  };
+  s.addEventListener('pointerup', hEnd); s.addEventListener('pointercancel', hEnd);
+  s.addEventListener('click', e => { if (eat) { e.stopPropagation(); e.preventDefault(); eat = false; } }, true);   // 引いた後に指を離した所を「押した」にしない
   s.addEventListener('click', e => {
     const u = S.users[uid];
     const t = e.target.closest('[data-ptab]');
-    if (t) { if (t.dataset.ptab === ptab) return; ptab = t.dataset.ptab; s.querySelector('#ptabs .thumb').style.transform = 'translateX(' + (ptab === 'gear' ? 100 : 0) + '%)'; s.querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('on', b === t)); setTimeout(() => s._render(), 220); return; }
+    if (t) { if (t.dataset.ptab !== ptab) setTab(t.dataset.ptab); return; }
     if (e.target.closest('[data-follow]')) {
       const go = () => { u.followed = !u.followed; u.followers += u.followed ? 1 : -1; s._render(); };
       if (!u.followed) return go();
