@@ -1276,11 +1276,11 @@ function gearPhotos(x, canAdd){
   const add = canAdd ? '<button type="button" class="gadd" data-gph aria-label="写真を追加">'+icon('camera', 18, 'var(--ink)')+'</button>' : '';
   if (!sl.length) return '<div class="gcar empty-car"><div class="gslide" style="background:var(--hair)">'+icon('image', 40, 'var(--faint)')+'</div>'+add+'</div>';
   return '<div class="gcar"><div class="gtrack">'+sl.map((o, i) => {
-      const tag = o.kind === 'own' ? '自分' : o.kind === 'rep' ? '代表' : esc(S.users[o.po.author].name);
-      return '<div class="gslide" data-gslide="'+i+'" style="background:'+phTint(o.ph)+'">'+icon('image', 48, '#7C93BC')+'<span class="gtag">'+tag+'</span>'+
+      const tag = o.kind === 'own' ? '自分' : o.kind === 'rep' ? '' : esc(S.users[o.po.author].name);   // 運営の代表写真には印を付けない
+      return '<div class="gslide" data-gslide="'+i+'" style="background:'+phTint(o.ph)+'">'+icon('image', 48, '#7C93BC')+(tag ? '<span class="gtag">'+tag+'</span>' : '')+
         (o.po ? '<span class="gcap"><span class="gcap-t">'+esc(o.po.list)+'</span>'+likeBtn(o.po, true)+'</span>' : '')+'</div>';
     }).join('')+'</div>'+
-    (sl.length > 1 ? '<span class="gcount">1 / '+sl.length+'</span><div class="gdots">'+sl.map((_, i) => '<i class="'+(i ? '' : 'on')+'"></i>').join('')+'</div>' : '')+add+'</div>';
+    (sl.length > 1 ? '<div class="gdots">'+sl.map((_, i) => '<i class="'+(i ? '' : 'on')+'"></i>').join('')+'</div>' : '')+add+'</div>';
 }
 // スライドの位置（点と「1 / 5」）
 function bindSlides(sc){
