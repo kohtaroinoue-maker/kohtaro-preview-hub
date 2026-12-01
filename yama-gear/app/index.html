@@ -2070,8 +2070,9 @@ function openList(lid){
         // 重さの欄はベースウェイトとパックウェイトの 2 つだけ（食料・水と行動着の重さは、下の持ち物の大枠の見出しにある。点・実測の内訳は ⓘ の中）
         '<div class="wline tap" data-jump="cons"><span class="wl">パックウェイト</span><span class="wv"><span class="num" id="l-tot" data-v="'+pack+'">'+pn+'</span><span class="u">'+pu+'</span></span></div>'+
         '</div></div>'+
-      '<div class="ghead" style="padding-top:18px"><b>写真</b><span class="small" style="margin-left:auto">'+l.photos.length+' 枚</span></div>'+
-      '<div class="pstrip"><button type="button" class="ptile add" data-addph style="width:76px;height:76px">'+icon('camera', 24)+'</button>'+l.photos.map(id => phTile(id, 76)).join('')+'</div>'+
+      // 写真は行ってから撮る物なので、計画中で写真が無い時は枠を出さない（足す時は「…」の「写真を足す」）
+      (done || l.photos.length ? '<div class="ghead" style="padding-top:18px"><b>写真</b><span class="small" style="margin-left:auto">'+l.photos.length+' 枚</span></div>'+
+      '<div class="pstrip"><button type="button" class="ptile add" data-addph style="width:76px;height:76px">'+icon('camera', 24)+'</button>'+l.photos.map(id => phTile(id, 76)).join('')+'</div>' : '')+
       (done ? '' : packCheckCard(l))+'<div style="height:22px"></div>'+
       (l.items.length ? rows : '<div class="empty">まだギアがありません。右下の ＋ から選ぶか、前の山行からコピーできます。</div>')+
       (done ? '<div class="ghead" style="margin-top:10px"><b>この山行の投稿</b></div>'+
@@ -2147,15 +2148,7 @@ async function onListClick(e, s, lid){
       '<p class="hint" style="margin-top:12px">'+tw.n+' 点'+(!tw.n ? '' : ' ・ '+(tw.mc === tw.n ? 'すべて実測' : 'うち実測 '+tw.mc+' 点'))+'</p>'+
       '<p class="hint" style="margin-top:12px">持ち物の行の右の ⋯ から、ベースウェイト・食料・水・行動着を切り替えられます（この山行だけ）。ギアのいつもの数え方は、ギアの「重さ・出典」で決めます。</p>' });
   }
-  if (e.target.closest('[data-addph]')) {
-    const r = await actionSheet([{ label:'写真を撮る', value:1 }, { label:'ライブラリから選ぶ（3 枚）', value:3 }]);
-    if (!r) return;
-    const add = Array.from({ length:r }, newPhoto); l.photos.push(...add);
-    repaintTrip(s);
-    add.forEach(id => { const t = s.querySelector('.pstrip [data-ph="'+id+'"]'); if (t) t.classList.add('pop'); });
-    const st = s.querySelector('.pstrip'); if (st) st.scrollTo({ left:st.scrollWidth, behavior:'smooth' });
-    return;
-  }
+  if (e.target.closest('[data-addph]')) return addTripPhotos(s, l);
   const ph = e.target.closest('.pstrip [data-ph]');
   if (ph) return openViewer(l.photos, l.photos.indexOf(ph.dataset.ph), id => {
     const i = l.photos.indexOf(id); l.photos.splice(i, 1); repaintTrip(s);
@@ -2167,7 +2160,8 @@ async function onListClick(e, s, lid){
   if (e.target.closest('[data-done]')) return openFinish(s, l);
   if (e.target.closest('[data-tpost]')) return openPost(l.id);
   if (e.target.closest('[data-tmore]')) {
-    const r = await actionSheet([{ label:'名前を変える', value:'rename' }, { label:'この持ち物で次の計画を作る', value:'copy' }, { label:'削除', value:'del', danger:true }]);
+    const r = await actionSheet([{ label:'名前を変える', value:'rename' }].concat(l.status !== 'done' && !l.photos.length ? [{ label:'写真を足す', value:'photo' }] : [], [{ label:'この持ち物で次の計画を作る', value:'copy' }, { label:'削除', value:'del', danger:true }]));
+    if (r === 'photo') return addTripPhotos(s, l);
     if (r === 'copy') openNewTrip({ from:l.id });
     if (r === 'rename') openSheet({ title:'名前を変える', right:'保存', body:'<div style="height:8px"></div><label class="field"><span>名前</span><input id="r-name" value="'+esc(l.name)+'"></label>',
       onMount:(sh, close) => { const i = sh.querySelector('#r-name'); setTimeout(() => i.focus(), 420); sh.querySelector('[data-r]').onclick = () => { if (i.value.trim()) l.name = i.value.trim(); close(); refreshAll(); }; } });
@@ -2178,6 +2172,15 @@ async function onListClick(e, s, lid){
       setTimeout(() => { const i = S.lists.indexOf(l); S.lists.splice(i, 1); refreshAll(); toast('「' + l.name + '」を削除しました', '元に戻す', () => { S.lists.splice(i, 0, l); refreshAll(); }); }, 380);
     }
   }
+}
+// 山行の写真を足す（写真の枠の ＋、計画中で枠が無い時は「…」の「写真を足す」）
+async function addTripPhotos(s, l){
+  const r = await actionSheet([{ label:'写真を撮る', value:1 }, { label:'ライブラリから選ぶ（3 枚）', value:3 }]);
+  if (!r) return;
+  const add = Array.from({ length:r }, newPhoto); l.photos.push(...add);
+  repaintTrip(s);
+  add.forEach(id => { const t = s.querySelector('.pstrip [data-ph="'+id+'"]'); if (t) t.classList.add('pop'); });
+  const st = s.querySelector('.pstrip'); if (st) st.scrollTo({ left:st.scrollWidth, behavior:'smooth' });
 }
 /* 山行を完了: 完了と投稿を 1 枚で（投稿する／投稿しない） */
 // ベースウェイト実測値（ザックに詰めてまとめて量った値、kg）
