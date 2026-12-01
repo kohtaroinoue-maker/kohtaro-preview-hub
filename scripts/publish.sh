@@ -47,6 +47,8 @@ fi
 git add -- "$PROJECT" index.html
 if git diff --cached --quiet; then
   echo "ℹ️  変更なし（commit は作りません）"
+  # 先に手でコミットしてあった物（1 件 1 コミットで入れた時など）は、ここで送る（2026-12-01 送られずに反映待ちで止まった）
+  if [ -n "$(git log --oneline '@{u}..HEAD' 2>/dev/null)" ]; then git push -q; echo "✅ push（先にコミットしてあった物）: $(git log --oneline -1)"; fi
 else
   git commit -q -m "feat($PROJECT): $MSG
 
