@@ -346,6 +346,8 @@ input{font:inherit;color:inherit}
 .agg b{font-family:var(--serif);font-size:20px;font-weight:700}
 .agg .small{color:var(--mute)}
 .agg.first{margin-top:4px;border-top:0;padding-top:6px}
+.agfind{border-bottom:1px solid var(--hair)}
+.agfind .gt{font-size:14.5px}
 #ag-chips{padding:4px 20px 0}
 #ag-chips [data-agstar]{display:inline-flex;align-items:center;justify-content:center;padding:0 11px}
 .agmore{display:flex;padding:0 20px 10px}
@@ -2116,7 +2118,7 @@ async function onListClick(e, s, lid){
   }
   if (e.target.closest('[data-basem]')) { if (await postedOk(s, l)) openBaseMeasure(l, () => { repaintTrip(s); }); return; }
   if (e.target.closest('[data-chk]')) { l.chkOpen = l.chkOpen === false; s._render(); return; }
-  const cf = e.target.closest('[data-chkfind]'); if (cf) { if (await postedOk(s, l)) openAddGear(s, l, { q:cf.dataset.chkfind }); return; }
+  const cf = e.target.closest('[data-chkfind]'); if (cf) { if (await postedOk(s, l)) openFindNot(s, l, { q:cf.dataset.chkfind }); return; }
   const ca = e.target.closest('[data-chkadd]') || e.target.closest('[data-chkmore]');
   if (ca) {
     const gid = ca.dataset.chkadd || ca.dataset.chkmore, it = l.items.find(i => i[0] === gid), keep = l.items.map(i => i.slice());
@@ -2357,41 +2359,35 @@ function openSwap(ts, l, oldId){
 // 星は同じ場所に出す: 持っている側の ★＝お気に入り、持っていない側の ★＝気になる。★ のチップで、今見ている側の星だけに絞る。
 // 持っていない側は、自分の「気になる」と、持っていないギアの検索（見本・AI）を合わせた物。検索の言葉とカテゴリは両方で共通
 function openAddGear(s, l, opt){
+  // ギアを追加は、持っているギアから選ぶのが基本（2026-12-01）。持っていないギアは「持っていないギアを探す」の別の窓から選んで、ここへ戻す
   const inList = new Set(l.items.map(i => i[0]));
-  const mine = { owned:S.gear.filter(x => x.status === 'owned' && !inList.has(x.id)), wish:S.gear.filter(x => x.status === 'wish' && !inList.has(x.id)) };
-  const extra = [];   // 「AI で調べる」で見つけた物（このシートを開いている間だけ）
-  // 持っている／持っていないの切り替えは置かない（2026-12-01）。持っていないギアは数に限りが無く、眺める一覧にならないので「探す」か「気になる」から選ぶ。
-  // 開いた時は持っているギアの一覧、一番下に「気になる」。言葉を打つと、持っている物の下に持っていない物（気になる・見本のカタログ・AI で調べた物）が出る
-  const sel = new Set(), aiDone = new Set(); let q = (opt && opt.q) || '', cat = null, starOnly = false, aiBusy = false, aiRun = 0;
-  const notPool = () => mine.wish.concat(foundPool(extra).filter(f => q || sel.has(f.id)));   // カタログ・AI の物は、打った時（と選んだ物）だけ
-  const allItems = () => mine.owned.concat(mine.wish, foundPool(extra));
-  const starred = x => x.status === 'wish' || !!x.fav;   // 持っている＝お気に入り、持っていない＝気になる
-  const hits = pool => { const m = gearMatcher(q); return pool.filter(x => (!cat || x.cat === cat) && (!starOnly || starred(x)) && m(x)); };
+  const mine = S.gear.filter(x => x.status === 'owned' && !inList.has(x.id));
+  let picked = [], extra = [];   // 持っていないギアを探すで選んだ物（気になる・見本のカタログ・AI で調べた物）
+  const sel = new Set(); let q = (opt && opt.q) || '', cat = null, starOnly = false;
+  const allItems = () => mine.concat(picked);
+  const hits = () => { const m = gearMatcher(q); return mine.filter(x => (!cat || x.cat === cat) && (!starOnly || x.fav) && m(x)); };
   // 入れる先（ベース／食料・水／行動着）。選んだ行に出す。初めはそのギアのいつもの数え方、押すと変えられる
   const dest = new Map();
   const tagOf = x => dest.get(x.id) || (l.wtag || {})[x.id] || defaultTag(x);
   const row = x => '<div class="gr" data-sel="'+x.id+'"><span class="chk'+(sel.has(x.id) ? ' on' : '')+'">'+(sel.has(x.id) ? icon('check', 16, 'var(--paper)') : '')+'</span>'+
-    '<span class="gt">'+esc(x.name)+(starred(x) ? '<span class="wst" role="img" aria-label="'+(x.status === 'wish' ? '気になる' : 'お気に入り')+'">'+icon('star_on', 13, 'var(--ink)')+'</span>' : '')+(x.ai ? '<span class="badge b-ai">AI推定</span>' : '')+'<small>'+(x.type ? esc(x.type) + ' ・ ' : '')+wTxt(x.w)+(x.status !== 'owned' && x.price != null ? '　' + yen(x.price) : '')+'</small></span>'+
+    '<span class="gt">'+esc(x.name)+(x.status === 'wish' || x.fav ? '<span class="wst" role="img" aria-label="'+(x.status === 'wish' ? '気になる' : 'お気に入り')+'">'+icon('star_on', 13, 'var(--ink)')+'</span>' : '')+(x.ai ? '<span class="badge b-ai">AI推定</span>' : '')+'<small>'+(x.type ? esc(x.type) + ' ・ ' : '')+wTxt(x.w)+(x.status !== 'owned' && x.price != null ? '　' + yen(x.price) : '')+'</small></span>'+
     (sel.has(x.id) ? '<button type="button" class="agdest t-'+tagOf(x)+'" data-dest="'+x.id+'" aria-label="入れる先を変える">'+WTAG[tagOf(x)]+'<span class="dn">'+icon('chev', 12)+'</span></button>' : '')+'</div>';
-  const chipsHtml = () => { const m = gearMatcher(q), all = mine.owned.concat(notPool()).filter(m), cs = CATS.filter(c => all.some(x => x.cat === c.id));   // 打った言葉に当たる物のカテゴリだけ
+  const chipsHtml = () => { const m = gearMatcher(q), all = mine.filter(m), cs = CATS.filter(c => all.some(x => x.cat === c.id));   // 打った言葉に当たる物のカテゴリだけ
     if (!all.length) return '';
-    return '<button type="button" class="chip'+(starOnly ? ' on' : '')+'" data-agstar aria-pressed="'+starOnly+'" aria-label="★ の付いたギアだけ">'+icon('star_on', 14)+'</button>'+
+    return '<button type="button" class="chip'+(starOnly ? ' on' : '')+'" data-agstar aria-pressed="'+starOnly+'" aria-label="お気に入りだけ">'+icon('star_on', 14)+'</button>'+
       (cs.length < 2 ? '' : [['', 'すべて']].concat(cs.map(c => [c.id, c.label])).map(([id, t]) => '<button type="button" class="chip'+((cat || '') === id ? ' on' : '')+'" data-agc="'+id+'">'+t+'</button>').join('')); };
-  const byCat = its => CATS.map(c => { const v = its.filter(x => x.cat === c.id);
-    return v.length ? '<div class="sec"><span class="h">'+c.label+'</span><span class="label">'+c.en+'</span></div>'+v.map(row).join('') : ''; }).join('');
   const listHtml = () => {
-    const own = hits(mine.owned), not = hits(notPool()), name = queryText(q);
+    const own = hits(), name = queryText(q);
+    // 持っていないギアを探す（いつも一番上。打った言葉を持って開く）
+    let h = '<div class="gr agfind" data-findnot><span class="gi">'+icon('search', 20)+'</span><span class="gt">'+(name ? '「'+esc(name)+'」を持っていないギアから探す' : '持っていないギアを探す')+'</span>'+icon('chev', 16, 'var(--faint)')+'</div>';
+    // 選んで戻した持っていない物は、上にまとめる
+    if (picked.length) h += '<div class="agg first"><b>持っていない</b><span class="small">'+picked.length+' 点</span></div>'+picked.map(row).join('')+
+      '<div class="agg"><b>持っている</b><span class="small">'+own.length+' 点</span></div>';
+    if (own.length) return h + CATS.map(c => { const v = own.filter(x => x.cat === c.id);
+      return v.length ? '<div class="sec"><span class="h">'+c.label+'</span><span class="label">'+c.en+'</span></div>'+v.map(row).join('') : ''; }).join('');
     // 持っているギアに無い時は、まだ登録していない持っているギアを、その場で登録して入れられる（ギアを登録の窓を重ねて開く）
-    const newOwn = starOnly ? '' : '<div class="agmore"><button type="button" class="mini" data-newown>'+icon('plus', 15)+'持っているギアを登録</button></div>';
-    let h = (q ? '<div class="agg first"><b>持っている</b><span class="small">'+own.length+' 点</span></div>' : '')+
-      (own.length ? byCat(own) : '<div class="empty" style="padding-bottom:12px">'+(q || cat || starOnly ? '見つかりませんでした。' : '追加できるギアがありません。')+'</div>'+newOwn);
-    // 持っていない物は、まとまりの見出しを付けて下に（打っていない時は「気になる」だけ）
-    if (not.length) h += '<div class="agg"><b>'+(q ? '持っていない' : '気になる')+'</b><span class="small">'+not.length+' 点</span></div>'+(q ? byCat(not) : not.map(row).join(''));
-    // 見本に無い製品は、名前から AI に調べてもらう
-    if (!starOnly && name && !aiDone.has(normQ(name)) && !allItems().some(x => normQ(x.name) === normQ(name)))
-      h += aiBusy ? '<div class="loading" style="padding:14px 20px"><span class="spin"></span>AI が調べています…</div>'
-        : '<div class="agmore"><button type="button" class="mini" data-ai>'+icon('ai', 15)+'「'+esc(name)+'」を AI で調べる</button></div>';
-    return h;
+    return h + '<div class="empty" style="padding-bottom:12px">'+(q || cat || starOnly ? '見つかりませんでした。' : '追加できるギアがありません。')+'</div>'+
+      (starOnly ? '' : '<div class="agmore"><button type="button" class="mini" data-newown>'+icon('plus', 15)+'持っているギアを登録</button></div>');
   };
   openSheet({ title:'ギアを追加', right:'追加', tall:true,
     body:'<div class="agtop"><div class="searchRow"><label class="search">'+icon('search', 18, 'var(--mute)')+'<input id="ag-q" type="search" enterkeyhint="search" placeholder="'+Q_HINT+'" autocomplete="off"></label></div></div>'+
@@ -2412,29 +2408,25 @@ function openAddGear(s, l, opt){
         const cl = chips.scrollLeft; chips.innerHTML = chipsHtml(); chips.style.display = chips.innerHTML ? '' : 'none'; chips.scrollLeft = cl;
         list.innerHTML = listHtml();
       };
+      // 戻ってきた物を光らせる
+      const flashRows = items => raf2(() => items.forEach((it, k) => { const r = list.querySelector('[data-sel="'+it.id+'"]'); if (!r) return; r.classList.add('flash'); if (!k) r.scrollIntoView({ block:'nearest' }); }));
       sync(); qi.value = q; paint();
-      qi.addEventListener('input', () => { q = qi.value.trim(); aiRun++; aiBusy = false; paint(); });
+      qi.addEventListener('input', () => { q = qi.value.trim(); paint(); });
       qi.addEventListener('keydown', e => { if (e.key === 'Enter') qi.blur(); });
       sh.addEventListener('click', e => {
+        if (e.target.closest('[data-findnot]')) return openFindNot(s, l, { q:queryText(q), sel:picked.filter(x => sel.has(x.id)).map(x => x.id), extra, onPick:(items, ex) => {
+          // 選び直した物で置き換える（外した物は選ばれていない状態に）
+          picked.forEach(x => sel.delete(x.id));
+          picked = items; extra = ex; items.forEach(x => sel.add(x.id));
+          q = ''; qi.value = ''; cat = null; starOnly = false; paint(); body.scrollTop = 0; sync(); flashRows(items);
+        } });
         if (e.target.closest('[data-newown]')) return openNew({ q:queryText(q), onDone:items => {
-          // 登録した物は、選んだ状態で一覧に入れる（右上の「追加」で山行へ）
-          items.forEach(it => { (it.status === 'wish' ? mine.wish : mine.owned).push(it); sel.add(it.id); });
-          refreshAll(); q = ''; qi.value = ''; cat = null; starOnly = false; paint(); body.scrollTop = 0; sync();
-          raf2(() => items.forEach((it, k) => { const r = list.querySelector('[data-sel="'+it.id+'"]'); if (!r) return; r.classList.add('flash'); if (!k) r.scrollIntoView({ block:'nearest' }); }));
+          // 登録した物は、選んだ状態で一覧に入れる（右上の「追加」で山行へ）。☆ まだ持っていない で登録した物は「持っていない」へ
+          items.forEach(it => { (it.status === 'wish' ? picked : mine).push(it); sel.add(it.id); });
+          refreshAll(); q = ''; qi.value = ''; cat = null; starOnly = false; paint(); body.scrollTop = 0; sync(); flashRows(items);
         } });
         if (e.target.closest('[data-agstar]')) { starOnly = !starOnly; paint(); body.scrollTop = 0; return; }
         const ch = e.target.closest('[data-agc]'); if (ch) { cat = ch.dataset.agc || null; paint(); body.scrollTop = 0; return; }
-        if (e.target.closest('[data-ai]')) {
-          const name = queryText(q), run = ++aiRun; aiBusy = true; paint();
-          setTimeout(() => {
-            if (run !== aiRun) return;
-            aiBusy = false; aiDone.add(normQ(name));
-            const it = aiGuess(name, 'a' + extra.length);
-            extra.push(it); cat = null; paint();
-            const r = list.querySelector('[data-sel="'+it.id+'"]'); if (r) { r.classList.add('flash'); r.scrollIntoView({ block:'nearest' }); }
-          }, 1300);
-          return;
-        }
         const dd = e.target.closest('[data-dest]'); if (dd) return void chooseDest(dd.dataset.dest);
         const r = e.target.closest('[data-sel]'); if (!r) return;
         const id = r.dataset.sel; sel.has(id) ? sel.delete(id) : sel.add(id);
@@ -2452,14 +2444,79 @@ function openAddGear(s, l, opt){
         });
         ids.forEach(id => l.items.push([id, 1]));
         close();
-        if (made.length) refreshAll(); else repaintTrip(s);
-        // 入った場所が分かるように、足した行まで送って光らせる
-        setTimeout(() => ids.forEach((id, k) => { const r = s.querySelector('[data-row="'+id+'"] .fg'); if (!r) return; r.classList.add('flash'); if (!k) r.scrollIntoView({ block:'center', behavior:'smooth' }); }), 200);
-        toast(ids.length + ' 件を追加しました' + (made.length ? '（' + made.length + ' 件は「気になる」に登録）' : ''), '元に戻す', () => {
-          l.items = keep.items; l.wtag = keep.wtag;
-          made.forEach(it => { const k = S.gear.indexOf(it); if (k >= 0) S.gear.splice(k, 1); });
-          refreshAll();
-        });
+        addedToTrip(s, l, ids, made, keep);
+      };
+    } });
+}
+// 山行へ入れた後: 描き直し・足した行まで送って光らせる・元に戻すの知らせ
+function addedToTrip(s, l, ids, made, keep){
+  if (made.length) refreshAll(); else repaintTrip(s);
+  setTimeout(() => ids.forEach((id, k) => { const r = s.querySelector('[data-row="'+id+'"] .fg'); if (!r) return; r.classList.add('flash'); if (!k) r.scrollIntoView({ block:'center', behavior:'smooth' }); }), 200);
+  toast(ids.length + ' 件を追加しました' + (made.length ? '（' + made.length + ' 件は「気になる」に登録）' : ''), '元に戻す', () => {
+    l.items = keep.items; l.wtag = keep.wtag;
+    made.forEach(it => { const k = S.gear.indexOf(it); if (k >= 0) S.gear.splice(k, 1); });
+    refreshAll();
+  });
+}
+// 持っていないギアを探す（ギアを追加の一番上・持ち物チェックの「探す」から）。開いた時は「気になる」、言葉を打つと見本のカタログと AI でも探す。
+// ギアを追加から開いた時は ✓ で選んだ物をギアを追加へ戻す（山行へ入れるのはギアを追加の「追加」）。持ち物チェックからは、そのまま山行へ追加する。
+// カタログ・AI の物は、山行へ入れた時に「気になる」に登録する
+function openFindNot(s, l, opt){
+  opt = opt || {};
+  const pick = opt.onPick, inList = new Set(l.items.map(i => i[0]));
+  const wish = S.gear.filter(x => x.status === 'wish' && !inList.has(x.id));
+  const extra = (opt.extra || []).slice(), sel = new Set(opt.sel || []), aiDone = new Set();
+  let q = opt.q || '', aiBusy = false, aiRun = 0;
+  const allItems = () => wish.concat(foundPool(extra));
+  const pool = () => wish.concat(foundPool(extra).filter(f => q || sel.has(f.id)));   // カタログ・AI の物は、打った時（と選んである物）だけ
+  const row = x => '<div class="gr" data-sel="'+x.id+'"><span class="chk'+(sel.has(x.id) ? ' on' : '')+'">'+(sel.has(x.id) ? icon('check', 16, 'var(--paper)') : '')+'</span>'+
+    '<span class="gt">'+esc(x.name)+(x.status === 'wish' ? '<span class="wst" role="img" aria-label="気になる">'+icon('star_on', 13, 'var(--ink)')+'</span>' : '')+(x.ai ? '<span class="badge b-ai">AI推定</span>' : '')+
+    '<small>'+(x.type ? esc(x.type) + ' ・ ' : '')+wTxt(x.w)+(x.price != null ? '　' + yen(x.price) : '')+'</small></span></div>';
+  const listHtml = () => {
+    const m = gearMatcher(q), its = pool().filter(m), name = queryText(q);
+    const w = its.filter(x => x.status === 'wish'), f = its.filter(x => x.status !== 'wish');
+    let h = (w.length ? '<div class="sec"><span class="h">気になる</span><span class="ss">'+w.length+' 点</span></div>'+w.map(row).join('') : '')+
+      (f.length ? '<div class="sec"><span class="h">見つかったギア</span><span class="ss">'+f.length+' 点</span></div>'+f.map(row).join('') : '');
+    if (!its.length) h = '<div class="empty" style="padding-bottom:12px">'+(q ? '見つかりませんでした。' : '気になるギアはありません。')+'</div>';
+    // 見本に無い製品は、名前から AI に調べてもらう
+    if (name && !aiDone.has(normQ(name)) && !allItems().some(x => normQ(x.name) === normQ(name)))
+      h += aiBusy ? '<div class="loading" style="padding:14px 20px"><span class="spin"></span>AI が調べています…</div>'
+        : '<div class="agmore"><button type="button" class="mini" data-ai>'+icon('ai', 15)+'「'+esc(name)+'」を AI で調べる</button></div>';
+    return h;
+  };
+  openSheet({ title:'持っていないギア', right:pick ? '決定' : '追加', tall:true,
+    body:'<div class="agtop"><div class="searchRow"><label class="search">'+icon('search', 18, 'var(--mute)')+'<input id="fn-q" type="search" enterkeyhint="search" placeholder="'+Q_HINT+'" autocomplete="off"></label></div></div><div id="fn-list"></div>',
+    onMount:(sh, close) => {
+      const b = sh.querySelector('[data-r]'), list = sh.querySelector('#fn-list'), qi = sh.querySelector('#fn-q');
+      const sync = () => { if (pick) return; b.disabled = !sel.size; b.innerHTML = pillHtml(sel.size ? '追加 ' + sel.size : '追加', 'plus'); };
+      const paint = () => { list.innerHTML = listHtml(); };
+      sync(); qi.value = q; paint();
+      qi.addEventListener('input', () => { q = qi.value.trim(); aiRun++; aiBusy = false; paint(); });
+      qi.addEventListener('keydown', e => { if (e.key === 'Enter') qi.blur(); });
+      sh.addEventListener('click', e => {
+        if (e.target.closest('[data-ai]')) {
+          const name = queryText(q), run = ++aiRun; aiBusy = true; paint();
+          setTimeout(() => {
+            if (run !== aiRun) return;
+            aiBusy = false; aiDone.add(normQ(name));
+            const it = aiGuess(name, 'a' + Date.now().toString(36));
+            extra.push(it); paint();
+            const r = list.querySelector('[data-sel="'+it.id+'"]'); if (r) { r.classList.add('flash'); r.scrollIntoView({ block:'nearest' }); }
+          }, 1300);
+          return;
+        }
+        const r = e.target.closest('[data-sel]'); if (!r) return;
+        const id = r.dataset.sel; sel.has(id) ? sel.delete(id) : sel.add(id);
+        const x = allItems().find(v => v.id === id); if (x) r.outerHTML = row(x);
+        sync();
+      });
+      b.onclick = () => {
+        const items = [...sel].map(id => allItems().find(x => x.id === id)).filter(Boolean);
+        close();
+        if (pick) return pick(items, extra);
+        const keep = { items:l.items.map(i => i.slice()), wtag:Object.assign({}, l.wtag || {}) }, made = [], ids = [];
+        items.forEach(x => { const g = x.status === 'wish' ? x : registerFound(x); if (g !== x) made.push(g); ids.push(g.id); l.items.push([g.id, 1]); });
+        addedToTrip(s, l, ids, made, keep);
       };
     } });
 }
