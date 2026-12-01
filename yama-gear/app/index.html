@@ -1147,10 +1147,9 @@ function renderGear(animate){
   html += '<div class="group" style="margin-top:28px">'+
     '<div class="gr" data-stlist="wish"><span class="gi">'+icon('star', 22, 'var(--ink)', true)+'</span><span class="gt">気になるギア</span><span class="gv">'+counts.wish+' 点'+(wp ? ' ・ ' + yen(wp) : '')+'</span>'+icon('chev', 16, 'var(--faint)')+'</div></div>';
   $('#g-list').innerHTML = html;
-  // 見出しの数字
-  const tot = items.reduce((a, x) => a + x.w, 0);
+  // 見出しの数字（点だけ。持っているギア全部の重さは使い道が無いので出さない）
   $('#g-count').textContent = items.length;
-  const sumTxt = '点 ・ ' + wTxt(tot);
+  const sumTxt = '点';
   $('#g-sum').textContent = sumTxt;
   $('#gc-sum').textContent = items.length + ' ' + sumTxt;
 }
