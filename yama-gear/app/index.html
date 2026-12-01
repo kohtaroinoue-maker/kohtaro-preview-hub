@@ -1194,7 +1194,7 @@ function rowHtml(x, i, showAdded){
     '<span class="ic">'+icon(CAT[x.cat].id, 24, ret ? 'var(--mute)' : 'var(--ink)', wish)+'</span>'+
     '<div class="rm"><div class="nm">'+esc(x.name)+'</div><div class="sub">'+sub+'</div>'+(ag ? '<div class="diff">今の'+esc(ag.name)+'より '+delta(x.w - ag.w)+'</div>' : '')+'</div>'+
     (wish ? wishStar(x.name, 'data-unwish="'+x.id+'"', 20)
-      : '<button type="button" class="star" data-fav="'+x.id+'" aria-label="お気に入り">'+icon(x.fav ? 'star_on' : 'star', 20, x.fav ? 'var(--ink)' : 'var(--faint)')+'</button>')+
+      : x.fav ? '<button type="button" class="star" data-fav="'+x.id+'" aria-label="お気に入り">'+icon('star_on', 20, 'var(--ink)')+'</button>' : '')+   // 空の ☆ は出さない（付けるのはギア詳細の ☆）
     '<div class="w"><span class="num">'+n+'</span><small>'+u+'</small></div></div>';
 }
 
