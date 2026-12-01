@@ -73,7 +73,6 @@ input{font:inherit;color:inherit}
 .nav .back:active,.tbtn:active{opacity:.45}
 .nav .ttl{font-family:var(--serif);font-weight:700;font-size:16.5px;opacity:0;transform:translateY(4px);transition:opacity .2s,transform .2s;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}
 .nav.edge .ttl{opacity:1;transform:none}
-.nav .ttl.always{opacity:1;transform:none}
 .nav .right{justify-self:end;display:flex;align-items:center;padding-right:8px}
 .iconbtn{width:44px;height:44px;display:flex;align-items:center;justify-content:center}
 .iconbtn:active{opacity:.45}
@@ -111,11 +110,6 @@ input{font:inherit;color:inherit}
 .btn[disabled]{opacity:.3;pointer-events:none}
 
 /* 状態タブ */
-.stabs{position:sticky;top:0;z-index:4;display:flex;background:var(--paper);border-bottom:1px solid var(--line);padding:0 20px}
-.stabs button{flex:1;min-height:46px;color:var(--mute);font-size:14.5px;transition:color .2s}
-.stabs button.on{color:var(--ink);font-weight:700}
-.stabs button small{font-size:11.5px;color:var(--mute);font-weight:400;margin-left:2px}
-.stabs .ind{position:absolute;bottom:-1px;left:20px;height:2px;background:var(--ink);transition:transform .32s var(--ease)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:12px 20px;scrollbar-width:none}
 /* Gear の一覧: 出す範囲（左）と並び順（右） */
 .viewbar{display:flex;justify-content:space-between;align-items:center;padding:8px 20px 0}
@@ -158,7 +152,6 @@ input{font:inherit;color:inherit}
 .badge{display:inline-block;font-size:10.5px;line-height:1.5;padding:0 5px;border:1px solid;margin-left:4px;font-weight:500;white-space:nowrap}
 .b-ai{color:var(--blue);border-color:var(--blue)}
 .b-un{color:var(--warn);border-color:var(--warn);border-style:dashed}
-.b-ok{color:var(--mute);border-color:var(--line)}
 .empty{padding:28px 20px;color:var(--mute);font-size:14px;line-height:1.8}
 
 /* 詳細 */
@@ -189,7 +182,6 @@ input{font:inherit;color:inherit}
 .gr.check .gv{color:var(--blue)}
 .gr.static{cursor:default}
 .gr.static:active{background:none}
-.pad{padding:20px}
 .btnrow{display:flex;flex-direction:column;gap:10px;padding:24px 20px 40px}
 .danger{color:var(--red)}
 
@@ -216,15 +208,12 @@ input{font:inherit;color:inherit}
 .lcard .ln{font-family:var(--serif);font-weight:700;font-size:17px}
 .lcard .lw{margin-left:auto;text-align:right}
 .lcard .lw .num{font-size:22px}
-.tag{display:inline-block;font-size:11px;padding:0 6px;border:1px solid var(--line);color:var(--mute);margin-right:6px}
-.tag.done{border-color:var(--ink);color:var(--ink)}
 .bar{display:flex;height:10px;margin:14px 20px 8px;background:var(--hair);overflow:hidden}
 .bar i{display:block;height:100%;transition:width .45s var(--ease)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:0 20px;font-size:12px;color:var(--mute)}
 .legend span{display:flex;align-items:center;gap:5px}
 .legend i{width:9px;height:9px;display:inline-block}
 .swipe{position:relative;overflow:hidden;transition:height .26s var(--ease),opacity .26s}
-.swipe .del{position:absolute;right:0;top:0;bottom:0;width:84px;background:var(--red);color:#fff;font-weight:700;font-size:14px}
 .swipe .fg{position:relative;background:var(--paper);display:flex;align-items:center;gap:10px;padding:10px 12px 10px 20px;transition:transform .3s var(--ease);touch-action:pan-y}
 /* 足した行を光らせる時は、紙の色に戻す（透明に戻すと、裏の「移動／外す」が透けて見える） */
 @keyframes flashRow{0%,30%{background:var(--tint)}100%{background:var(--paper)}}
@@ -239,11 +228,6 @@ input{font:inherit;color:inherit}
 .lw2{min-width:58px;text-align:right;font-size:14px}
 
 /* サマリ */
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
-.tile{text-align:left;padding:14px 10px 14px 20px;border-right:1px solid var(--hair);transition:background .12s}
-.tile:last-child{border-right:0}
-.tile:active{background:var(--press)}
-.tile .num{font-size:26px}
 .post{padding:16px 20px;border-top:1px solid var(--hair)}
 .post .pt{font-family:var(--serif);font-weight:700;font-size:17px;margin-top:2px}
 .post p{font-size:14.5px;line-height:1.85;margin:8px 0}
@@ -300,9 +284,6 @@ input{font:inherit;color:inherit}
 .hero:active{background:var(--press);transform:scale(.99)}
 .hero .hn{font-family:var(--serif);font-weight:900;font-size:22px;margin:4px 0 2px}
 .hrow{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-top:12px}
-.hp{flex:1;max-width:150px}
-.pbar{height:5px;background:var(--hair);margin-top:5px;overflow:hidden}
-.pbar i{display:block;height:100%;background:var(--blue);transition:width .4s var(--ease)}
 .dblk{flex:none;width:44px;text-align:center;display:flex;flex-direction:column;align-items:center;line-height:1.1;border:1px solid var(--ink);padding:3px 0 4px}
 .dblk .m{font-size:10px;color:var(--mute)}
 .dblk .d{font-size:19px}
@@ -310,13 +291,10 @@ input{font:inherit;color:inherit}
 .dblk.muted{border-color:var(--line)}
 .dblk.muted .d{color:var(--mute)}
 .lcard .ln{font-size:16px}
-.packhead{display:flex;align-items:center;gap:14px;padding:18px 20px 2px}
 .ck{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center;transition:background .15s}
 .ck.on{background:var(--ink)}
 .ck.off{border-color:var(--faint);border-style:dashed}
-.fg.dim .nm{color:var(--mute)}
 .swipe + .swipe .fg.nock::before{left:20px}
-.fg.dim .lw2{color:var(--mute)}
 
 /* 写真 */
 .ptile{flex:none;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:3px;overflow:hidden;transition:transform .12s}
@@ -408,7 +386,6 @@ input{font:inherit;color:inherit}
 .gdots i{width:6px;height:6px;border-radius:50%;background:var(--line);transition:background .2s}
 .gdots i.on{background:var(--ink)}
 .empty-car .gslide{height:150px}
-.gnone{font-size:12px;color:var(--mute);max-width:260px;text-align:center;line-height:1.7}
 .gcar + .dhead{padding-top:18px}
 .mpost .mp-h .small{margin-left:auto;font-size:12px}
 .toast.high{bottom:calc(150px + var(--bottom))}
@@ -443,7 +420,6 @@ input{font:inherit;color:inherit}
 .wline.main .wv .num{font-size:44px;font-weight:900;line-height:1.05}
 .wv .u{font-size:14px;color:var(--mute);font-family:var(--serif);margin-left:3px}
 .winfo{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center}
-.mini.addg{margin-left:auto;display:inline-flex;align-items:center;gap:4px}
 
 .wline.none{display:none}
 .wline.paren{border-top:0;padding-top:0}
@@ -510,8 +486,6 @@ input{font:inherit;color:inherit}
 .b-cat{color:var(--mute);border-color:var(--line)}
 .bigw .badge{cursor:pointer}
 .bmeas{font-size:12px;color:var(--mute);padding:0 0 6px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
-.wlink{display:inline-flex;align-items:center;gap:4px;color:var(--blue);font-size:12.5px;font-weight:700;padding:2px 0}
-.wlink:active{opacity:.5}
 .bmeas:empty{display:none}
 .wl.tapl{cursor:pointer;margin:-4px -8px;padding:4px 8px;transition:background .12s}
 .wl.tapl:active{background:var(--press)}
@@ -708,8 +682,6 @@ const CUR = {
   water:'<path d="M10 2 H14 V5 L16 8 V20 A2 2 0 0 1 14 22 H10 A2 2 0 0 1 8 20 V8 L10 5 Z"/><path d="M8 12 H16"/>',
   other:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12 H16 M12 8 V16"/>',
   tab_gear:'<path d="M7 9 A5 5 0 0 1 17 9 V19 A2 2 0 0 1 15 21 H9 A2 2 0 0 1 7 19 Z"/><path d="M9 14 H15"/>',
-  tab_list:'<path d="M4 6 L5.5 7.5 L8 5"/><path d="M11 6 H20"/><path d="M4 12 L5.5 13.5 L8 11"/><path d="M11 12 H20"/><path d="M11 18 H20"/><circle cx="6" cy="18" r="1.2"/>',
-  tab_set:'<circle cx="12" cy="12" r="3"/><path d="M12 2 V5 M12 19 V22 M2 12 H5 M19 12 H22 M4.9 4.9 L7 7 M17 17 L19.1 19.1 M4.9 19.1 L7 17 M17 7 L19.1 4.9"/>'
 };
 const CUR_GLYPH = { star:'☆', star_on:'★', plus:'＋', minus:'－', close:'✕', chev:'→', check:'✓', back:'‹', more:'…' };
 const NEW = {
@@ -754,15 +726,11 @@ const NEW = {
   info:'<circle class="f" cx="12" cy="12" r="8.5"/><path d="M12 11 V16.5"/><circle cx="12" cy="7.9" r=".9" class="dotf"/>',
   image:'<rect class="f" x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17.5 L9.5 12.5 L13 15.5 L15.5 13.5 L20 17.5"/>',
   tab_house:'<path class="f" d="M4 10.5 L12 4 L20 10.5 V20 H4 Z"/><path d="M9.5 20 V14.5 H14.5 V20"/>',
-  tab_post:'<path class="f" d="M4 5 H20 V16 H11.5 L7 19.5 V16 H4 Z"/><path d="M8 9 H16 M8 12 H13"/>',
-  tab_home:'<rect class="f" x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M8 16.5 V12.5 M12 16.5 V8 M16 16.5 V10.5"/>',
   tab_plan:'<path class="f" d="M2.5 20 L9 9 L12.5 14 L15 11 L21.5 20 Z"/><path d="M15 11 V4 L19.2 5.6 L15 7.2"/>',
   gearset:'<path class="f" d="M18.78 9.90 L21.11 10.15 L21.11 13.85 L18.78 14.10 L18.28 15.31 L19.75 17.14 L17.14 19.75 L15.31 18.28 L14.10 18.78 L13.85 21.11 L10.15 21.11 L9.90 18.78 L8.69 18.28 L6.86 19.75 L4.25 17.14 L5.72 15.31 L5.22 14.10 L2.89 13.85 L2.89 10.15 L5.22 9.90 L5.72 8.69 L4.25 6.86 L6.86 4.25 L8.69 5.72 L9.90 5.22 L10.15 2.89 L13.85 2.89 L14.10 5.22 L15.31 5.72 L17.14 4.25 L19.75 6.86 L18.28 8.69 Z"/><circle cx="12" cy="12" r="3"/>',
   pen:'<path class="f" d="M4 20 L4.8 16 L15.5 5.3 C16.3 4.5 17.6 4.5 18.4 5.3 C19.2 6.1 19.2 7.4 18.4 8.2 L7.7 18.9 Z"/><path d="M14 7 L17 10"/>',
   send:'<path class="f" d="M3.5 11.4 L20 4 L13 20.5 L10.8 13.2 Z"/><path d="M10.8 13.2 L20 4"/>',
   lock:'<rect class="f" x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5 V7.5 C8 5.3 9.8 3.5 12 3.5 C14.2 3.5 16 5.3 16 7.5 V10.5"/>',
-  tab_list:'<path d="M4 6.5 L5.4 7.9 L7.8 5.2 M4 12.5 L5.4 13.9 L7.8 11.2"/><path d="M10.5 6.5 H20 M10.5 12.5 H20 M10.5 18.5 H20"/><circle cx="5.9" cy="18.5" r="1.3"/>',
-  tab_set:'<path d="M4 7.5 H20 M4 16.5 H20"/><circle class="knob" cx="9" cy="7.5" r="2.3"/><circle class="knob" cx="15" cy="16.5" r="2.3"/>'
 };
 const SETS = [
   { id:'a', name:'案1 線を整える', sw:1.6, fill:false },
@@ -843,6 +811,7 @@ function normGear(x){
 const normAll = () => S.gear.forEach(normGear);
 normAll();
 const isMeas = x => x && x.m != null;
+const srcLabel = x => x.src === 'ai' ? 'AI推定' : x.src === 'un' ? '未確認' : 'カタログ値';
 const SRC_NAME = { cat:'カタログ・公表値', ai:'AI 推定（型番タグ）', un:'未確認' };
 let seq = 100;
 const byId = id => S.gear.find(x => x.id === id);
@@ -885,20 +854,16 @@ const delta = d => (d < 0 ? '−' : '＋') + (PREF.unit === 'imperial' ? wTxt(Ma
 const imperial = () => PREF.unit === 'imperial';
 const wUnit = () => imperial() ? 'oz' : 'g';
 const wToInput = g => g == null ? '' : imperial() ? String(+(g / OZ_G).toFixed(2)) : String(Math.round(g));
-const wFromInput = (str, orig) => {
+const fromInput = (str, orig, back, unitG) => {
   const t = String(str).trim(); if (!t) return null;
-  if (orig != null && t === wToInput(orig)) return orig;
-  const v = parseFloat(t.replace(',', '.')); if (!(v > 0)) return null;
-  return imperial() ? v * OZ_G : v;
+  if (orig != null && t === back(orig)) return orig;
+  const v = parseFloat(t.replace(',', '.')); return v > 0 ? v * unitG : null;
 };
+const wFromInput = (str, orig) => fromInput(str, orig, wToInput, imperial() ? OZ_G : 1);
 // まとめて量った重さ（kg か lb）も同じ考え方
 const bigUnit = () => imperial() ? 'lb' : 'kg';
 const bigToInput = g => g == null ? '' : (g / (imperial() ? LB_G : 1000)).toFixed(2);
-const bigFromInput = (str, orig) => {
-  const t = String(str).trim(); if (!t) return null;
-  if (orig != null && t === bigToInput(orig)) return orig;
-  const v = parseFloat(t.replace(',', '.')); return v > 0 ? v * (imperial() ? LB_G : 1000) : null;
-};
+const bigFromInput = (str, orig) => fromInput(str, orig, bigToInput, imperial() ? LB_G : 1000);
 
 /* ---------- 検索（Gear の一覧・ギアを追加で共通） ---------- */
 // 空白で区切ると、全部に当てはまる物だけに絞る（「テント 1P」）。
@@ -912,15 +877,15 @@ const ALIAS = [
   ['靴','シューズ','ブーツ','くつ'], ['水筒','ボトル','すいとう'], ['マット','パッド'], ['バッテリー','充電'],
   ['救急','ファーストエイド'], ['ポール','ストック']
 ].map(g => g.map(normQ));
+const OP = { '以下':'le', '以内':'le', '未満':'lt', '以上':'ge' }, OP_SYM = { '<':'lt', '<=':'le', '>':'gt', '>=':'ge' };
+const UNIT_G = { g:1, kg:1000, oz:OZ_G, lb:LB_G };
 function numCond(t){
-  const OP = { '以下':'le', '以内':'le', '未満':'lt', '以上':'ge' };
   let m = t.match(/^¥?(\d+(?:\.\d+)?)(万円?|円)(以下|以内|未満|以上)?$/) || t.match(/^¥(\d+)()(以下|以内|未満|以上)?$/);
   if (m) return { key:'price', op:OP[m[3]] || 'le', v:+m[1] * (m[2].startsWith('万') ? 10000 : 1) };
-  const UNIT_G = { g:1, kg:1000, oz:OZ_G, lb:LB_G };
   m = t.match(/^(\d+(?:\.\d+)?)(kg|g|oz|lb)(以下|以内|未満|以上)?$/);
   if (m) return { key:'w', op:OP[m[3]] || 'le', v:+m[1] * UNIT_G[m[2]] };
   m = t.match(/^(<=?|>=?)(\d+(?:\.\d+)?)(kg|g|oz|lb)?$/);
-  if (m) return { key:'w', op:{ '<':'lt', '<=':'le', '>':'gt', '>=':'ge' }[m[1]], v:+m[2] * UNIT_G[m[3] || 'g'] };
+  if (m) return { key:'w', op:OP_SYM[m[1]], v:+m[2] * UNIT_G[m[3] || 'g'] };
   return null;
 }
 const hayOf = x => normQ([x.name, x.brand || '', CAT[x.cat] ? CAT[x.cat].label + ' ' + CAT[x.cat].en : '', x.type || ''].join(' '));
@@ -943,22 +908,9 @@ const $ = (s, r) => (r || document).querySelector(s);
 const app = $('#app'), stackEl = $('#stack');
 function el(html){ const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 const raf2 = f => requestAnimationFrame(() => requestAnimationFrame(f));
+const popAnim = n => { n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); };   // 押した印をぴょんと動かす
 document.addEventListener('touchstart', () => {}, { passive:true }); // iOS で :active を効かせる
 
-function countTo(node, to){
-  if (!node) return;
-  const from = parseFloat(node.dataset.v || to);
-  node.dataset.v = to;
-  const t0 = performance.now(), dur = 420;
-  const step = t => {
-    const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
-    const v = from + (to - from) * e;
-    const [n, u] = fmtW(v);
-    node.textContent = n; const us = node.nextElementSibling; if (us && us.classList.contains('u')) us.textContent = u;
-    if (p < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
 
 let toastTimer;
 function toast(msg, action, onAction){
@@ -987,6 +939,9 @@ function dialog(title, msg, buttons){
   });
 }
 
+// ✕（やめる）と、もう 1 つ（削除・直す など）の確認。kind は danger（赤）か bold
+const confirmDlg = (title, msg, label, kind = 'danger') => dialog(title, msg, [{ label:icon('close', 20, 'var(--ink)'), value:false }, { label, value:true, [kind]:true }]);
+
 function actionSheet(opts){
   return new Promise(res => {
     const bd = el('<div class="backdrop"></div>');
@@ -1002,6 +957,7 @@ function actionSheet(opts){
 // シートの右のボタン: 決める系は ✓。送る・足す系は、黒い丸みのボタンに印と日本語（英語の「Post」だけでは何のボタンか分かりにくかった）
 const RIGHT_ICON = { '保存':1, '決定':1, '完了':1, '作成':1 };
 const RIGHT_PILL = { '投稿':'send', '送信':'send', '追加':'plus' };
+const checkLbl = () => '<span style="vertical-align:-3px;margin-right:6px">'+icon('check', 18)+'</span>';   // 選択肢の今の物の ✓
 const pillHtml = (label, ic) => icon(ic, 16, 'var(--paper)') + '<span>' + label + '</span>';
 function openSheet({ title, left, right, body, tall, onMount, onClose }){
   const bd = el('<div class="backdrop"></div>');
@@ -1196,15 +1152,15 @@ function groupedRows(items, animate){
   });
   return html;
 }
-function openStatusList(st){
-  const label = st === 'wish' ? '気になるギア' : '手放したギア';
+function openStatusList(){
+  const label = '気になるギア';
   const s = push(() => {
-    const items = S.gear.filter(x => x.status === st);
+    const items = S.gear.filter(x => x.status === 'wish');
     const wp = items.filter(x => x.price != null).reduce((a, x) => a + x.price, 0);
-    return nav('Gear', label) + '<div class="scroll"><div class="dhead"><div class="label">'+(st === 'wish' ? 'WISH LIST' : 'RETIRED')+'</div>'+
+    return nav('Gear', label) + '<div class="scroll"><div class="dhead"><div class="label">WISH LIST</div>'+
       '<h2 style="font-family:var(--serif);font-weight:900;font-size:24px;margin:4px 0 0">'+label+'</h2>'+
-      '<p class="small" style="line-height:1.8">'+(st === 'wish' ? items.length + ' 点'+(wp ? ' ・ 合計 ' + yen(wp) + '（参考値）' : '')+(items.some(x => x.plan) ? ' ・ うち買う予定 ' + items.filter(x => x.plan).length + ' 点' : '') : items.length + ' 点。記録として残しています。')+'</p></div>'+
-      '<div class="list">'+(items.length ? groupedRows(items, false) : '<div class="empty">'+(st === 'wish' ? 'まだありません。気になったギアの ☆ を押すと、ここに入ります。' : 'まだありません。')+'</div>')+'</div></div>';
+      '<p class="small" style="line-height:1.8">'+items.length + ' 点'+(wp ? ' ・ 合計 ' + yen(wp) + '（参考値）' : '')+(items.some(x => x.plan) ? ' ・ うち買う予定 ' + items.filter(x => x.plan).length + ' 点' : '')+'</p></div>'+
+      '<div class="list">'+(items.length ? groupedRows(items, false) : '<div class="empty">まだありません。気になったギアの ☆ を押すと、ここに入ります。</div>')+'</div></div>';
   });
   s.addEventListener('click', e => {
     const f = e.target.closest('[data-fav]'); if (f) return toggleFav(f.dataset.fav);
@@ -1231,17 +1187,17 @@ function rowHtml(x, i, showAdded){
 function toggleFav(id){
   const x = byId(id); x.fav = !x.fav;
   refreshAll();
-  document.querySelectorAll('[data-fav="'+id+'"] svg, [data-fav="'+id+'"] span').forEach(s => { s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); });
+  document.querySelectorAll('[data-fav="'+id+'"] svg, [data-fav="'+id+'"] span').forEach(s => { popAnim(s); });
   if (x.fav) toast('お気に入りにしました');
 }
 
 function onGearClick(e){
   const f = e.target.closest('[data-fav]'); if (f) { e.stopPropagation(); return toggleFav(f.dataset.fav); }
   const uw = e.target.closest('[data-unwish]'); if (uw) { e.stopPropagation(); return removeWish(byId(uw.dataset.unwish)); }
-  const sl = e.target.closest('[data-stlist]'); if (sl) return openStatusList(sl.dataset.stlist);
+  const sl = e.target.closest('[data-stlist]'); if (sl) return openStatusList();
   const c = e.target.closest('[data-cat]'); if (c) { UI.cat = c.dataset.cat || null; renderGear(true); const on = $('#chips .chip.on'); if (on) on.scrollIntoView({ inline:'center', block:'nearest', behavior:'smooth' }); return; }
   if (e.target.closest('[data-favonly]')) { UI.fav = !UI.fav; return renderGear(true); }
-  const pickView = (key, list, counts) => actionSheet(list.map(([v, t]) => ({ label:(v === UI[key] ? '<span style="vertical-align:-3px;margin-right:6px">'+icon('check', 18)+'</span>' : '') + t + (counts ? '（' + counts(v) + '）' : ''), value:v })))
+  const pickView = (key, list, counts) => actionSheet(list.map(([v, t]) => ({ label:(v === UI[key] ? checkLbl() : '') + t + (counts ? '（' + counts(v) + '）' : ''), value:v })))
     .then(r => { if (!r || r === UI[key]) return; UI[key] = r; renderGear(true); $('#g-scroll').scrollTop = 0; });
   if (e.target.closest('[data-scope]')) return void pickView('scope', SCOPES, v => S.gear.filter(x => inScope(x, v)).length);
   if (e.target.closest('[data-sort]')) return void pickView('sort', SORTS);
@@ -1255,9 +1211,7 @@ function openDetail(id, backLabel){
     const x = byId(id);
     if (!x) return nav(backLabel, '') + '<div class="scroll"><div class="empty">このギアは削除されました。</div></div>';
     const [n, u] = fmtW(x.w), c = CAT[x.cat];
-    const idx = STATUS.findIndex(t => t[0] === x.status);
     const ag = x.status === 'wish' ? wishAgainst(x) : null;
-    const useRate = x.use ? Math.round(x.use[1] / x.use[0] * 100) : null;
     return nav(backLabel, x.name, '<button type="button" class="iconbtn" data-more aria-label="その他">'+icon('more', 24)+'</button>') +
       '<div class="scroll">'+
         gearPhotos(x, true)+
@@ -1265,7 +1219,7 @@ function openDetail(id, backLabel){
           '<div class="dname"><h2>'+esc(x.name)+'</h2>'+(x.status === 'wish' ? wishStar(x.name, 'data-unwish="'+x.id+'" style="margin-top:2px"', 24)
             : '<button type="button" class="star" data-fav="'+x.id+'" aria-label="お気に入り" style="margin-top:2px">'+icon(x.fav ? 'star_on' : 'star', 24, x.fav ? 'var(--ink)' : 'var(--faint)')+'</button>')+'</div>'+
           '<div class="brand">'+esc(x.brand)+'</div>'+
-          '<div class="bigw"><span class="num">'+n+'</span><span class="u">'+u+'</span>'+(isMeas(x) ? '<span class="badge b-m" data-go="weight">実測</span>' : '<span class="badge b-cat" data-go="weight">'+(x.src === 'ai' ? 'AI推定' : x.src === 'un' ? '未確認' : 'カタログ値')+'</span>')+'</div>'+
+          '<div class="bigw"><span class="num">'+n+'</span><span class="u">'+u+'</span>'+(isMeas(x) ? '<span class="badge b-m" data-go="weight">実測</span>' : '<span class="badge b-cat" data-go="weight">'+srcLabel(x)+'</span>')+'</div>'+
           (ag ? '<div class="wishline">今の'+esc(ag.name)+'より '+delta(x.w - ag.w)+(x.price != null ? '　'+yen(x.price) : '')+'</div>' : '')+
           (x.plan ? '<div style="margin-top:6px"><span class="badge b-plan">買う予定</span></div>' : '')+
           '<div class="comm"><span><b class="num">'+community(x).own+'</b> 人が持っている</span><span><b class="num">'+community(x).interest+'</b> 人が気になる</span></div>'+
@@ -1273,7 +1227,7 @@ function openDetail(id, backLabel){
         '<div class="group">'+
           gr('weight', '重さ・出典', isMeas(x) ? '実測' : x.src === 'ai' ? 'AI推定（未実測）' : x.src === 'un' ? '未確認' : 'カタログ値（未実測）', 'weight')+
           gr('type', '種類・カテゴリ', (x.type || '未設定') + ' ・ ' + c.label, 'type')+
-          gr('mountain', '山行で使った', useRate === null ? '記録なし' : x.use[0]+' 回', 'usage')+
+          gr('mountain', '山行で使った', !x.use ? '記録なし' : x.use[0]+' 回', 'usage')+
           (isBag(x) ? gr('temp', '対応温度', x.comfort == null ? '未設定' : tTxt(x.comfort), 'comfort', '') : '')+
           gr('note', 'スペック・メモ', '', 'specs')+
         '</div>'+
@@ -1381,9 +1335,9 @@ function openWriteReview(x){
       sh.addEventListener('click', e => {
         const st = e.target.closest('[data-rs]'); if (!st) return;
         stars = +st.dataset.rs; sync();
-        sh.querySelectorAll('[data-rs]').forEach((y, i) => { y.innerHTML = icon(i < stars ? 'star_on' : 'star', 36, i < stars ? '#E8A317' : 'var(--faint)'); if (i === stars - 1) { y.classList.remove('pop'); void y.offsetWidth; y.classList.add('pop'); } });
+        sh.querySelectorAll('[data-rs]').forEach((y, i) => { y.innerHTML = icon(i < stars ? 'star_on' : 'star', 36, i < stars ? '#E8A317' : 'var(--faint)'); if (i === stars - 1) { popAnim(y); } });
       });
-      b.onclick = () => { S.reviews.push({ id:'R' + (seq++), gear:x.name, user:'me', stars, text:ta.value.trim(), date:'2026-11-25', trips:x.use ? x.use[1] : 0, helpful:0 }); close(); refreshAll(); toast('投稿しました'); };
+      b.onclick = () => { S.reviews.push({ id:'R' + (seq++), gear:x.name, user:'me', stars, text:ta.value.trim(), date:TODAY_STR, trips:x.use ? x.use[1] : 0, helpful:0 }); close(); refreshAll(); toast('投稿しました'); };
     } });
 }
 function gearPosts(x){
@@ -1416,7 +1370,6 @@ async function onDetailClick(e, s, id){
     if (t === 'comfort') return openTempSheet(x, () => refreshAll(), { key:'comfort', title:'対応温度', hint:'寝袋のタグや説明書の「快適温度（コンフォート）」を入れてください。山行の想定最低気温と比べて知らせます。' });
     if (t === 'alt') return openAlt(id, name);
   }
-  if (e.target.closest('[data-edit]')) return openEdit(id);
   if (e.target.closest('[data-more]')) {
     const move = x.status === 'owned' ? { label:'手放したにする', value:'retired' } : x.status === 'wish' ? { label:'買った（持っているへ）', value:'owned' } : { label:'持っているに戻す', value:'owned' };
     const r = await actionSheet([{ label:'編集', value:'edit' }].concat(x.status === 'wish' ? [{ label:x.plan ? '買う予定を外す' : '買う予定にする', value:'plan' }] : [], [move, { label:'削除（登録ミス用）', value:'del', danger:true }]));
@@ -1424,8 +1377,7 @@ async function onDetailClick(e, s, id){
     if (r === 'edit') openEdit(id);
     if (r === 'retired' || r === 'owned') { x.status = r; if (r === 'retired') x.retiredAt = '2026-11'; refreshAll(); toast(r === 'retired' ? '「手放したギア」に移しました' : '持っているギアに入れました'); }
     if (r === 'del') {
-      const ok = await dialog('削除しますか？', '登録ミスを取り消すためのものです。使わなくなったギアは「…」の「手放したにする」で記録を残せます。',
-        [{ label:icon('close', 20, 'var(--ink)'), value:false }, { label:'削除', value:true, danger:true }]);
+      const ok = await confirmDlg('削除しますか？', '登録ミスを取り消すためのものです。使わなくなったギアは「…」の「手放したにする」で記録を残せます。', '削除');
       if (!ok) return;
       pop();
       setTimeout(() => {
@@ -1446,12 +1398,12 @@ function openWeight(id, back){
     const [n, u] = fmtW(x.w), meas = isMeas(x), srcName = SRC_NAME[x.src] || '—';
     const diff = meas && x.cw ? x.m - x.cw : null;
     return nav(back, '重さ・出典') + '<div class="scroll"><div class="dhead"><div class="label">WEIGHT</div><h2 style="font-family:var(--serif);font-size:22px;margin:4px 0">重さ・出典</h2>'+
-      '<div class="bigw"><span class="num">'+n+'</span><span class="u">'+u+'</span>'+(meas ? '<span class="badge b-m">実測</span>' : '<span class="badge b-cat">'+(x.src === 'ai' ? 'AI推定' : x.src === 'un' ? '未確認' : 'カタログ値')+'</span>')+'</div>'+
+      '<div class="bigw"><span class="num">'+n+'</span><span class="u">'+u+'</span>'+(meas ? '<span class="badge b-m">実測</span>' : '<span class="badge b-cat">'+srcLabel(x)+'</span>')+'</div>'+
       (meas ? '' : '<p class="small">まだ量っていません</p>')+'</div>'+
       '<div class="group">'+
         '<div class="gr" data-meas><span class="gi">'+icon('weight', 20)+'</span><span class="gt">実測</span><span class="gv"'+(meas ? ' style="color:var(--ink);font-weight:700"' : '')+'>'+(meas ? wTxt(x.m) : '未入力')+'</span>'+icon('chev', 16, 'var(--faint)')+'</div>'+
         '<div class="gr static"><span class="gi">'+icon('note', 20)+'</span><span class="gt">アプリの値<small>'+srcName+'</small></span><span class="gv">'+(x.cw ? wTxt(x.cw) : '不明')+'</span></div>'+
-        (diff !== null ? '<div class="gr static"><span class="gi"></span><span class="gt">差</span><span class="gv">実測は '+(diff >= 0 ? '＋' : '−')+Math.abs(diff)+' g</span></div>' : '')+
+        (diff !== null ? '<div class="gr static"><span class="gi"></span><span class="gt">差</span><span class="gv">実測は '+delta(diff)+'</span></div>' : '')+
         '<div class="gr" data-gtag><span class="gi">'+icon('type', 20)+'</span><span class="gt">いつもの数え方</span><span class="gv">'+WTAG[defaultTag(x)]+'</span>'+icon('chev', 16, 'var(--faint)')+'</div>'+
       '</div>'+
       '<div class="btnrow"><button type="button" class="btn primary block" data-meas>'+icon('weight', 16, 'var(--paper)')+(meas ? '実測を入れ直す' : '量った重さを入れる')+'</button>'+
@@ -1530,7 +1482,7 @@ function openAlt(id, back){
 }
 
 /* 編集シート */
-function openEdit(id, focusWeight){
+function openEdit(id){
   const x = byId(id);
   openSheet({ title:'編集', right:'保存', tall:true,
     body:'<div style="height:8px"></div>'+
@@ -1539,7 +1491,6 @@ function openEdit(id, focusWeight){
       '<label class="field"><span>実測（'+wUnit()+'）</span><input id="e-w" inputmode="decimal" value="'+wToInput(isMeas(x) ? x.m : null)+'" placeholder="量っていなければ空欄（アプリの値 '+(x.cw ? wTxt(x.cw) : '不明')+'）"></label>'+
       '',
     onMount:(sh, close) => {
-      if (focusWeight) setTimeout(() => { const i = sh.querySelector('#e-w'); i.focus(); i.select(); }, 450);
       sh.querySelector('[data-r]').onclick = () => {
         const w = wFromInput(sh.querySelector('#e-w').value, isMeas(x) ? x.m : null);
         x.name = sh.querySelector('#e-name').value.trim() || x.name;
@@ -1560,10 +1511,10 @@ function aiGuess(name, id){
 // ギアを登録: まず検索（製品の見本・AI）。言葉を入れる前は、型番タグの撮影と「気になるギアから」（買った物を持っているへ）。
 // 見つからない物は「手で入力」。持っている／気になる の切り替えは、最初には置かない
 function openNew(){
-  let mode = 'find', q = '', pickedCat = null, asWish = false, aiFilled = false, aiBusy = false, aiRun = 0;
+  let q = '', pickedCat = null, asWish = false, aiFilled = false, aiBusy = false, aiRun = 0;
   const extra = [], aiDone = new Set();
   const wishes = () => S.gear.filter(x => x.status === 'wish');
-  const cands = () => wishes().concat(FIND.concat(extra).filter(f => !S.gear.some(x => x.name === f.name)));
+  const cands = () => wishes().concat(foundPool(extra));
   const row = x => { const wish = x.status === 'wish';
     return '<div class="gr" data-reg="'+x.id+'"><span class="gi">'+icon(x.cat, 22, 'var(--ink)', true)+'</span>'+
       '<span class="gt">'+esc(x.name)+(wish ? '<span class="wst" role="img" aria-label="気になる">'+icon('star_on', 13, 'var(--ink)')+'</span>' : '')+(x.ai ? '<span class="badge b-ai">AI推定</span>' : '')+
@@ -1576,7 +1527,7 @@ function openNew(){
     const sec = (t, en) => '<div class="sec" style="padding-top:16px"><span class="h">'+t+'</span><span class="label">'+en+'</span></div>';
     if (!q) return other+(wishes().length ? sec('気になるギアから', 'WISH')+wishes().map(row).join('') : '');
     // 検索している間は、気になるギアと、持っていないギア（見本・AI）の両方を出す
-    const m = gearMatcher(q), wi = wishes().filter(m), fo = FIND.concat(extra).filter(f => !S.gear.some(x => x.name === f.name)).filter(m);
+    const m = gearMatcher(q), wi = wishes().filter(m), fo = foundPool(extra).filter(m);
     let h = (wi.length ? sec('気になるギアから', 'WISH')+wi.map(row).join('') : '')+(fo.length ? sec('持っていないギア', 'SEARCH')+fo.map(row).join('') : '')+
       (wi.length + fo.length ? '' : '<div class="empty" style="padding-bottom:12px">見つかりませんでした。</div>');
     if (name && !aiDone.has(normQ(name)) && !cands().some(x => normQ(x.name) === normQ(name)))
@@ -1599,7 +1550,6 @@ function openNew(){
       const sync = () => { save.disabled = !name.value.trim() || !pickedCat; };
       const paint = () => { res.innerHTML = resHtml(); };
       const setMode = m => {
-        mode = m;
         sh.querySelector('#n-find').style.display = m === 'find' ? '' : 'none';
         sh.querySelector('#n-manual').style.display = m === 'manual' ? '' : 'none';
         save.style.visibility = m === 'manual' ? '' : 'hidden';   // 検索の間は、行の「登録」「買った」で決める
@@ -1626,9 +1576,8 @@ function openNew(){
         if (rg) {
           const id = rg.dataset.reg, w = byId(id);
           if (w) { w.status = 'owned'; return finish(w, '持っているギアに入れました', () => { w.status = 'wish'; }); }
-          const f = FIND.concat(extra).find(x => x.id === id); if (!f) return;
-          const it = { id:'n' + (seq++), name:f.name, brand:f.ai ? '—' : B, cat:f.cat, type:f.type, cw:f.w, m:null, src:f.ai ? 'ai' : 'cat', fav:false, status:'owned', price:f.price, use:null };
-          normGear(it); S.gear.push(it);
+          const f = findFound(extra, id); if (!f) return;
+          const it = registerFound(f, 'owned');
           return finish(it, '登録しました', () => { const k = S.gear.indexOf(it); if (k >= 0) S.gear.splice(k, 1); });
         }
         if (e.target.closest('[data-ai]')) {
@@ -1721,7 +1670,7 @@ function openViewer(ids, idx, onDelete, ptags){
   im.addEventListener('pointerdown', e => { x0 = e.clientX; });
   im.addEventListener('pointerup', e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1); });
   if (onDelete) v.querySelector('.vd').onclick = async () => {
-    const ok = await dialog('この写真を削除しますか？', 'あとから「元に戻す」で戻せます。', [{ label:icon('close', 20, 'var(--ink)'), value:false }, { label:'削除', value:true, danger:true }]);
+    const ok = await confirmDlg('この写真を削除しますか？', 'あとから「元に戻す」で戻せます。', '削除');
     if (!ok) return; const id = ids[idx]; close(); onDelete(id);
   };
 }
@@ -1749,7 +1698,7 @@ function openTempSheet(l, after, opt){
       '<div class="btnrow"><button type="button" class="btn secondary block" data-tnone>未設定にする</button></div>',
     onMount:(sh, close) => {
       const tv = sh.querySelector('#tv');
-      const set = v => { t = Math.max(-30, Math.min(30, v)); tv.textContent = tTxt(t); tv.classList.remove('pop'); void tv.offsetWidth; tv.classList.add('pop'); };
+      const set = v => { t = Math.max(-30, Math.min(30, v)); tv.textContent = tTxt(t); popAnim(tv); };
       sh.addEventListener('click', e => {
         const d = e.target.closest('[data-dt]'); if (d) set(t + Number(d.dataset.dt));
         const v = e.target.closest('[data-tv]'); if (v) set(Number(v.dataset.tv));
@@ -1788,7 +1737,6 @@ function coldBanner(l){
 const tagIn = (l, gid) => ((l.wtag || {})[gid]) || defaultTag(byId(gid));
 const sumBy = (l, f) => l.items.reduce((a, [gid, q]) => { const x = byId(gid); return a + (x && f(tagIn(l, gid)) ? x.w * q : 0); }, 0);
 const listBase = l => sumBy(l, t => t === 'base');   // ベースウェイト＝消耗品と行動着を除く
-const listPack = l => sumBy(l, t => t !== 'worn');   // パックウェイト＝ザックに入る全部（消耗品込み）
 const listWorn = l => sumBy(l, t => t === 'worn');   // 行動着
 const listCons = l => sumBy(l, t => t === 'cons');   // 食料・水（消耗品）
 // ベース全体をまとめて量った値（l.baseM）があればそれを使う。ギアの合計と合わないことがあるので差も見せる
@@ -1804,7 +1752,7 @@ function tripW(l){
   return r;
 }
 const wKind = w => w.whole || w.mc === w.n ? '実測' : '一部カタログ値';
-const TODAY = new Date('2026-11-25T00:00:00');
+const TODAY = new Date(TODAY_STR + 'T00:00:00');
 const dObj = d => new Date(d + 'T00:00:00');
 const daysLeft = d => Math.round((dObj(d) - TODAY) / 864e5);
 const WD = '日月火水木金土';
@@ -1950,9 +1898,9 @@ function packCheckCard(l){
   const issues = packCheck(l), open = l.chkOpen !== false;
   const n = issues.length;
   if (!n) return '';   // 足りない物が無ければ出さない（「OK」だけのカードは置かない）
-  return '<div class="pchk'+(n ? ' has' : ' okc')+'">'+
-    '<button type="button" class="pchk-h" data-chk>'+icon(n ? 'info' : 'check', 18, n ? 'var(--warn)' : 'var(--blue)')+'<b>持ち物チェック</b>'+
-      '<span class="small">'+(n ? n + ' 件' : 'OK')+'</span>'+icon(open ? 'minus' : 'plus', 14, 'var(--faint)')+'</button>'+
+  return '<div class="pchk has">'+
+    '<button type="button" class="pchk-h" data-chk>'+icon('info', 18, 'var(--warn)')+'<b>持ち物チェック</b>'+
+      '<span class="small">'+n + ' 件'+'</span>'+icon(open ? 'minus' : 'plus', 14, 'var(--faint)')+'</button>'+
     (open ? '<div class="pchk-b">'+
       issues.map(it => '<div class="pchk-r"><span>'+esc(it.text)+'</span>'+
         (it.add && it.add.length ? '<button type="button" class="mini" data-chkadd="'+it.add[0]+'">'+icon('plus', 13)+' '+esc(byId(it.add[0]).name)+'</button>'
@@ -2001,6 +1949,7 @@ function buildDraft(text){
 }
 
 /* 山行の詳細 */
+const repaintTrip = s => { s._render(); renderLists(); };   // 山行の画面と Trip の一覧を描き直す
 function openList(lid){
   const s = push(() => {
     const l = listById(lid); if (!l) return nav('Trip', '') + '<div class="scroll"><div class="empty">この計画は削除されました。</div></div>';
@@ -2008,7 +1957,6 @@ function openList(lid){
     const done = l.status === 'done';
     const tot = listTotal(l), [n, u] = fmtW(tot);
     const items = l.items.filter(it => byId(it[0]));
-    const byCat = CATS.map(c => ({ c, its:items.filter(([gid]) => byId(gid).cat === c.id) })).filter(v => v.its.length);
     const catW = CATS.map(c => ({ c, w:l.items.filter(([gid]) => byId(gid) && byId(gid).cat === c.id).reduce((a, [gid, q]) => a + byId(gid).w * q, 0) })).filter(v => v.w).sort((a, b) => b.w - a.w);
     const tw = tripW(l), base = tw.base, [bn, bu] = fmtW(base), pack = tw.pack, [pn, pu] = fmtW(pack), worn = tw.worn, cons = tw.cons;
     const bdiff = tw.whole ? tw.base - tw.gearBase : 0;
@@ -2075,8 +2023,8 @@ function openList(lid){
 async function onListClick(e, s, lid){
   const l = listById(lid); if (!l) return;
   if (postClick(e, l.name.length > 8 ? '戻る' : l.name)) return;
-  if (e.target.closest('[data-temp]')) return openTempSheet(l, () => { s._render(); renderLists(); });
-  if (e.target.closest('[data-snow]')) { l.snow = !l.snow; s._render(); renderLists(); const b = s.querySelector('[data-snow]'); if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } toast(l.snow ? '雪あり' : '雪なし'); return; }
+  if (e.target.closest('[data-temp]')) return openTempSheet(l, () => { repaintTrip(s); });
+  if (e.target.closest('[data-snow]')) { l.snow = !l.snow; repaintTrip(s); const b = s.querySelector('[data-snow]'); if (b) { popAnim(b); } toast(l.snow ? '雪あり' : '雪なし'); return; }
   const cg = e.target.closest('[data-coldg]'); if (cg) return openDetail(cg.dataset.coldg, '戻る');
   const jp = e.target.closest('[data-jump]');
   if (jp && !e.target.closest('[data-winfo]')) {
@@ -2087,25 +2035,25 @@ async function onListClick(e, s, lid){
     }
     return;
   }
-  if (e.target.closest('[data-basem]')) return openBaseMeasure(l, () => { s._render(); renderLists(); });
+  if (e.target.closest('[data-basem]')) return openBaseMeasure(l, () => { repaintTrip(s); });
   if (e.target.closest('[data-chk]')) { l.chkOpen = l.chkOpen === false; s._render(); return; }
   const ca = e.target.closest('[data-chkadd]') || e.target.closest('[data-chkmore]');
   if (ca) {
     const gid = ca.dataset.chkadd || ca.dataset.chkmore, it = l.items.find(i => i[0] === gid);
     if (it) it[1]++; else l.items.push([gid, 1]);
-    s._render(); renderLists();
+    repaintTrip(s);
     const r = s.querySelector('[data-row="'+gid+'"] .fg'); if (r) r.classList.add('flash');
     toast('「' + byId(gid).name + '」を入れました');
     return;
   }
-  if (e.target.closest('[data-coldshow]')) { l.coldHidden = null; s._render(); renderLists(); return; }
+  if (e.target.closest('[data-coldshow]')) { l.coldHidden = null; repaintTrip(s); return; }
   if (e.target.closest('[data-colddis]')) {
     const c = coldCheck(l); if (!c) return;
     const box = s.querySelector('.cold'); if (box) { box.style.height = box.offsetHeight + 'px'; void box.offsetHeight; box.classList.add('closing'); }
     setTimeout(() => {
-      l.coldHidden = coldKey(l, c); s._render(); renderLists();
+      l.coldHidden = coldKey(l, c); repaintTrip(s);
       toast('隠しました');
-      const m = s.querySelector('.coldmini'); if (m) { m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop'); }
+      const m = s.querySelector('.coldmini'); if (m) { popAnim(m); }
     }, 220);
     return;
   }
@@ -2126,7 +2074,7 @@ async function onListClick(e, s, lid){
     const r = await actionSheet([{ label:'写真を撮る', value:1 }, { label:'ライブラリから選ぶ（3 枚）', value:3 }]);
     if (!r) return;
     const add = Array.from({ length:r }, newPhoto); l.photos.push(...add);
-    s._render(); renderLists();
+    repaintTrip(s);
     add.forEach(id => { const t = s.querySelector('.pstrip [data-ph="'+id+'"]'); if (t) t.classList.add('pop'); });
     const st = s.querySelector('.pstrip'); if (st) st.scrollTo({ left:st.scrollWidth, behavior:'smooth' });
     toast(r + ' 枚追加しました');
@@ -2134,22 +2082,21 @@ async function onListClick(e, s, lid){
   }
   const ph = e.target.closest('.pstrip [data-ph]');
   if (ph) return openViewer(l.photos, l.photos.indexOf(ph.dataset.ph), id => {
-    const i = l.photos.indexOf(id); l.photos.splice(i, 1); s._render(); renderLists();
-    toast('写真を削除しました', '元に戻す', () => { l.photos.splice(i, 0, id); s._render(); renderLists(); });
+    const i = l.photos.indexOf(id); l.photos.splice(i, 1); repaintTrip(s);
+    toast('写真を削除しました', '元に戻す', () => { l.photos.splice(i, 0, id); repaintTrip(s); });
   });
   const rmn = e.target.closest('[data-rmenu]'); if (rmn) { if (await postedOk(s, l)) rowMenu(s, l, rmn.dataset.rmenu); return; }
   const o = e.target.closest('[data-open]'); if (o) return openDetail(o.dataset.open, '戻る');
   if (e.target.closest('[data-addgear]')) { if (await postedOk(s, l)) openAddGear(s, l); return; }
   if (e.target.closest('[data-done]')) return openFinish(s, l);
   if (e.target.closest('[data-tpost]')) return openPost(l.id);
-  if (e.target.closest('[data-copy]')) return copyTrip(l);
   if (e.target.closest('[data-tmore]')) {
     const r = await actionSheet([{ label:'名前を変える', value:'rename' }, { label:'この持ち物で次の計画を作る', value:'copy' }, { label:'削除', value:'del', danger:true }]);
     if (r === 'copy') copyTrip(l);
     if (r === 'rename') openSheet({ title:'名前を変える', right:'保存', body:'<div style="height:8px"></div><label class="field"><span>名前</span><input id="r-name" value="'+esc(l.name)+'"></label>',
       onMount:(sh, close) => { const i = sh.querySelector('#r-name'); setTimeout(() => i.focus(), 420); sh.querySelector('[data-r]').onclick = () => { if (i.value.trim()) l.name = i.value.trim(); close(); refreshAll(); toast('保存しました'); }; } });
     if (r === 'del') {
-      const ok = await dialog('この計画を削除しますか？', 'ギア自体は消えません。', [{ label:icon('close', 20, 'var(--ink)'), value:false }, { label:'削除', value:true, danger:true }]);
+      const ok = await confirmDlg('この計画を削除しますか？', 'ギア自体は消えません。', '削除');
       if (!ok) return;
       pop();
       setTimeout(() => { const i = S.lists.indexOf(l); S.lists.splice(i, 1); refreshAll(); toast('「' + l.name + '」を削除しました', '元に戻す', () => { S.lists.splice(i, 0, l); refreshAll(); }); }, 380);
@@ -2183,7 +2130,7 @@ function openFinish(s, l){ openPost(l.id, askRateOnce, { finish:true }); }
 function recordDone(l){
   const keep = { status:l.status, date:l.date, rec:l.rec, recKey:l.recKey };
   l.rec = tripW(l); l.recKey = recKey(l);   // 完了した時の重さを記録（実測を優先、無いギアはカタログ値）
-  l.status = 'done'; if (daysLeft(l.date) > 0) l.date = '2026-11-25';
+  l.status = 'done'; if (daysLeft(l.date) > 0) l.date = TODAY_STR;
   const used = l.items.map(([gid]) => byId(gid)).filter(Boolean);
   used.forEach(x => { x.use = x.use || [0, 0]; x.use[0]++; x.use[1]++; });
   return () => { Object.assign(l, keep); used.forEach(x => { x.use[0]--; x.use[1]--; }); };   // 元に戻す
@@ -2191,27 +2138,11 @@ function recordDone(l){
 // 投稿済みの山行を直す時は、一度だけ注意を出す（投稿の中身は、投稿した時のまま）
 async function postedOk(s, l){
   if (l.status !== 'done' || !tripPosts(l).length || s._postedOk) return true;
-  const ok = await dialog('投稿済みの山行です', '持ち物を直しても、投稿の中身は投稿した時のままです。', [{ label:icon('close', 20, 'var(--ink)'), value:false }, { label:'直す', value:true, bold:true }]);
+  const ok = await confirmDlg('投稿済みの山行です', '持ち物を直しても、投稿の中身は投稿した時のままです。', '直す', 'bold');
   if (ok) s._postedOk = true;
   return ok;
 }
 
-function updateListHead(s, l){
-  const tot = listTotal(l);
-  const tw = tripW(l);
-  countTo(s.querySelector('#l-tot'), tw.pack);
-  countTo(s.querySelector('#l-base'), tw.base);
-  const bd = s.querySelector('#l-bdiff'); if (bd && tw.whole) { const d = tw.base - tw.gearBase; bd.firstChild.textContent = 'ギアの合計 '+wTxt(tw.gearBase)+' ・ 差 '+(d >= 0 ? '＋' : '−')+wTxt(Math.abs(d))+'（量っていない小物・袋など）'; }
-  countTo(s.querySelector('#l-worn'), listWorn(l));
-  countTo(s.querySelector('#l-cons'), listCons(l));
-  const wl = s.querySelector('#l-wornline'); if (wl) wl.classList.toggle('none', !listWorn(l));
-  s.querySelector('#l-cnt').textContent = listCount(l) + ' 点 ・ ' + (tw.mc === tw.n ? 'すべて実測' : '実測 '+tw.mc+' / '+tw.n+' 種類');
-  const catW = CATS.map(c => ({ c, w:l.items.filter(([gid]) => byId(gid) && byId(gid).cat === c.id).reduce((a, [gid, q]) => a + byId(gid).w * q, 0) })).filter(v => v.w).sort((a, b) => b.w - a.w);
-  const bars = s.querySelectorAll('#l-bar i');
-  if (bars.length === catW.length) catW.forEach((v, i) => bars[i].style.width = (v.w / tot * 100) + '%');
-  const lg = s.querySelector('.legend');
-  if (lg) lg.innerHTML = catW.slice(0, 4).map((v, i) => '<span><i style="background:'+BAR[i]+'"></i>'+v.c.label+' '+wTxt(v.w)+'</span>').join('')+(catW.length > 4 ? '<span>ほか '+(catW.length - 4)+'</span>' : '');
-}
 // 持ち物の行の「⋯」（と長押し）: この山行の中でのそのギアの扱いを、1 枚にまとめる（個数・数え方・変更・外す）。
 // ギア詳細には置かない（詳細で「外す」「変更」を出すと、持っているギアそのものを消す・変えるように見えるので）
 function rowMenu(s, l, gid){
@@ -2233,7 +2164,7 @@ function rowMenu(s, l, gid){
   app.append(bd, a); raf2(() => { bd.classList.add('on'); a.classList.add('on'); });
   let closed = false;
   const close = then => { if (closed) return; closed = true; bd.classList.remove('on'); a.classList.remove('on'); setTimeout(() => { bd.remove(); a.remove(); if (then) then(); }, 330); };
-  const refresh = () => { s._render(); renderLists(); draw(); };
+  const refresh = () => { repaintTrip(s); draw(); };
   bd.onclick = () => close();
   a.addEventListener('click', e => {
     if (e.target.closest('[data-mx]')) return close();
@@ -2252,8 +2183,8 @@ function removeFromList(s, l, gid){
   row.style.height = row.offsetHeight + 'px'; void row.offsetHeight;
   row.style.height = '0px'; row.style.opacity = '0';
   setTimeout(() => {
-    l.items.splice(i, 1); s._render(); renderLists();
-    toast('「' + byId(gid).name + '」を外しました', '元に戻す', () => { l.items.splice(i, 0, saved); s._render(); renderLists(); });
+    l.items.splice(i, 1); repaintTrip(s);
+    toast('「' + byId(gid).name + '」を外しました', '元に戻す', () => { l.items.splice(i, 0, saved); repaintTrip(s); });
   }, 260);
 }
 // 長押し: 0.45 秒そのまま押したら fn。指が動いたら（スクロール）やめる。長押しの後の「押した」は詳細を開かない
@@ -2280,10 +2211,12 @@ const FIND = [
   ['サワネ フィルター','water','浄水器',65,5500], ['アサモヤ グラス','small','サングラス',28,9000], ['イワネ ポール 2本','other','ポール',420,16000]
 ].map(([name, cat, type, w, price], i) => ({ id:'f' + i, name, cat, type, w, price }));
 // まだ登録していない持っていないギア（見本・AI で見つけた物）は、「気になる」に登録してから使う
-function registerFound(f){
-  const it = { id:'n' + (seq++), name:f.name, brand:f.ai ? '—' : B, cat:f.cat, type:f.type, cw:f.w, m:null, src:f.ai ? 'ai' : 'cat', fav:false, status:'wish', price:f.price, use:null };
+function registerFound(f, status = 'wish'){
+  const it = { id:'n' + (seq++), name:f.name, brand:f.ai ? '—' : B, cat:f.cat, type:f.type, cw:f.w, m:null, src:f.ai ? 'ai' : 'cat', fav:false, status, price:f.price, use:null };
   normGear(it); S.gear.push(it); return it;
 }
+const foundPool = extra => FIND.concat(extra).filter(f => !S.gear.some(x => x.name === f.name));
+const findFound = (extra, id) => FIND.concat(extra).find(x => x.id === id);
 // 変更: 山行の持ち物のギアを、別のギアに入れ替える画面（持ち物の行の「⋯」→「変更」から）。
 // 初めは同じカテゴリの一覧（持っている／気になる／持っていないギア）。言葉を打つと、全部のカテゴリから探す。
 // 行を押すと入れ替えて山行の画面に戻る（個数と、この山行だけの数え方は引き継ぐ。元に戻せる）
@@ -2301,7 +2234,7 @@ function openSwap(ts, l, oldId){
     const inList = new Set(l.items.map(i => i[0]));
     const pool = S.gear.filter(x => !inList.has(x.id) && m(x));
     const own = pool.filter(x => x.status === 'owned'), wish = pool.filter(x => x.status === 'wish');
-    const fo = FIND.concat(extra).filter(f => !S.gear.some(x => x.name === f.name) && m(f));
+    const fo = foundPool(extra).filter(m);
     let h = (own.length ? sec('持っている', 'OWNED', own.length)+own.map(row).join('') : '')+
       (wish.length ? sec('気になる', 'WISH', wish.length)+wish.map(row).join('') : '')+
       (fo.length ? sec('持っていないギア', 'SEARCH', fo.length)+fo.map(row).join('') : '');
@@ -2324,7 +2257,7 @@ function openSwap(ts, l, oldId){
     qi.addEventListener('keydown', e => { if (e.key === 'Enter') qi.blur(); }); };
   s._after(s);
   const doSwap = id => {
-    const f = FIND.concat(extra).find(x => x.id === id), made = f ? registerFound(f) : null, gid = made ? made.id : id;
+    const f = findFound(extra, id), made = f ? registerFound(f) : null, gid = made ? made.id : id;
     const i = l.items.findIndex(it => it[0] === oldId); if (i < 0) return pop();
     const keep = { items:l.items.map(it => it.slice()), wtag:Object.assign({}, l.wtag || {}) };
     l.items[i] = [gid, l.items[i][1]];
@@ -2354,7 +2287,7 @@ function openAddGear(s, l){
   const inList = new Set(l.items.map(i => i[0]));
   const mine = { owned:S.gear.filter(x => x.status === 'owned' && !inList.has(x.id)), wish:S.gear.filter(x => x.status === 'wish' && !inList.has(x.id)) };
   const extra = [];   // 「AI で調べる」で見つけた物（このシートを開いている間だけ）
-  const itemsOf = k => k === 'not' ? mine.wish.concat(FIND.concat(extra).filter(f => !S.gear.some(x => x.name === f.name))) : mine.owned;
+  const itemsOf = k => k === 'not' ? mine.wish.concat(foundPool(extra)) : mine.owned;
   const SEGS = [['owned', '持っている'], ['not', '持っていない']];
   const sel = new Set(), aiDone = new Set(); let seg = 'owned', q = '', cat = null, starOnly = false, aiBusy = false, aiRun = 0;
   const starred = x => x.status === 'wish' || !!x.fav;   // 持っている＝お気に入り、持っていない＝気になる
@@ -2393,12 +2326,11 @@ function openAddGear(s, l){
     onMount:(sh, close) => {
       const b = sh.querySelector('[data-r]'), list = sh.querySelector('#ag-list'), chips = sh.querySelector('#ag-chips'), qi = sh.querySelector('#ag-q'), body = sh.querySelector('.sbody');
       const sync = () => { if (!b) return; b.disabled = !sel.size; b.innerHTML = pillHtml(sel.size ? '追加 ' + sel.size : '追加', 'plus'); };
-      const register = registerFound;
       const paintRow = id => { const r = list.querySelector('[data-sel="'+id+'"]'), x = itemsOf(seg).find(v => v.id === id); if (r && x) r.outerHTML = row(x); };
       const chooseDest = async id => {
         const x = itemsOf(seg).find(v => v.id === id); if (!x) return;
         const cur = tagOf(x);
-        const pick = actionSheet(TGROUPS.map(([tg, label]) => ({ label:(tg === cur ? '<span style="vertical-align:-3px;margin-right:6px">'+icon('check', 18)+'</span>' : '') + label, value:tg })));
+        const pick = actionSheet(TGROUPS.map(([tg, label]) => ({ label:(tg === cur ? checkLbl() : '') + label, value:tg })));
         const bds = app.querySelectorAll('.backdrop'); bds[bds.length - 1].style.zIndex = 90;   // 開いているシートより上に
         const r = await pick; if (!r) return;
         dest.set(id, r); paintRow(id);
@@ -2441,16 +2373,16 @@ function openAddGear(s, l){
       if (b) b.onclick = () => {
         const ids = []; let found = 0;
         sel.forEach(id => {
-          const f = FIND.concat(extra).find(x => x.id === id);   // 見本・AI で見つけた、まだ登録していないギア
+          const f = findFound(extra, id);   // 見本・AI で見つけた、まだ登録していないギア
           let gid = id;
-          if (f) { gid = register(f).id; found++; }
+          if (f) { gid = registerFound(f).id; found++; }
           ids.push(gid);
           // 入れる先を変えた物は、この山行だけの数え方として覚える（いつもの数え方と同じなら何も持たない）
           if (dest.has(id)) { l.wtag = l.wtag || {}; if (dest.get(id) === defaultTag(byId(gid))) delete l.wtag[gid]; else l.wtag[gid] = dest.get(id); }
         });
         ids.forEach(id => l.items.push([id, 1]));
         close();
-        if (found) refreshAll(); else { s._render(); renderLists(); }
+        if (found) refreshAll(); else { repaintTrip(s); }
         // 入った場所が分かるように、足した行まで送って光らせる
         setTimeout(() => ids.forEach((id, k) => { const r = s.querySelector('[data-row="'+id+'"] .fg'); if (!r) return; r.classList.add('flash'); if (!k) r.scrollIntoView({ block:'center', behavior:'smooth' }); }), 200);
         toast(ids.length + ' 件を追加しました' + (found ? '（' + found + ' 件は「気になる」に登録）' : ''));
@@ -2539,7 +2471,7 @@ async function postMore(pid){
   if (r === 'c') return toast('リンクをコピーしました');
   if (r === 'm' || r === 'r') return toast('この試作では省略しています');
   if (r === 'd') {
-    const ok = await dialog('投稿を削除しますか？', '山行とギアの記録は残ります。', [{ label:icon('close', 20, 'var(--ink)'), value:false }, { label:'削除', value:true, danger:true }]);
+    const ok = await confirmDlg('投稿を削除しますか？', '山行とギアの記録は残ります。', '削除');
     if (!ok) return;
     const i = S.posts.indexOf(po); S.posts.splice(i, 1);
     if (stack.length > 1 && stack[stack.length - 1].querySelector('[data-post-id="'+pid+'"]') && !stack[stack.length - 1].querySelector('[data-openpost="'+pid+'"]')) pop();   // 投稿の詳細を見ていたら戻る
@@ -2550,7 +2482,7 @@ async function postMore(pid){
 function toggleLike(id){
   const po = postById(id); po.liked = !po.liked; po.likes += po.liked ? 1 : -1;
   refreshAll();
-  document.querySelectorAll('[data-like="'+id+'"] svg').forEach(s => { s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); });
+  document.querySelectorAll('[data-like="'+id+'"] svg').forEach(s => { popAnim(s); });
 }
 function postClick(e, back){
   const lk = e.target.closest('[data-like]'); if (lk) { e.stopPropagation(); toggleLike(lk.dataset.like); return true; }
@@ -2601,7 +2533,7 @@ function wishStar(name, attr, size){
   const on = !!wishOf(name);
   return '<button type="button" class="star" data-ws="'+esc(name)+'" '+(attr || '')+' aria-pressed="'+on+'" aria-label="気になる">'+icon(on ? 'star_on' : 'star', size || 22, 'var(--ink)')+'</button>';
 }
-const popWish = name => document.querySelectorAll('[data-ws]').forEach(b => { if (b.dataset.ws !== name) return; const v = b.querySelector('svg, span'); if (v) { v.classList.remove('pop'); void v.offsetWidth; v.classList.add('pop'); } });
+const popWish = name => document.querySelectorAll('[data-ws]').forEach(b => { if (b.dataset.ws !== name) return; const v = b.querySelector('svg, span'); if (v) { popAnim(v); } });
 function toggleWish(name, cat, w, extra){
   const g = wishOf(name);
   if (g) return removeWish(g);
@@ -2641,7 +2573,6 @@ function openGearPage(name, cat, w, back){
     const gs = e.target.closest('[data-gslide]'); if (gs) return slideViewer({ name, photos:[] }, +gs.dataset.gslide, () => {});
     if (e.target.closest('[data-rvall]')) return openReviews({ name }, name.length > 8 ? '戻る' : name);
     if (e.target.closest('[data-interest]')) return toggleWish(name, cat, w);
-    if (e.target.closest('[data-mine]')) { const g = S.gear.find(x => x.name === name); if (g) openDetail(g.id, '戻る'); }
   });
 }
 function openProfile(uid, back){
@@ -2775,7 +2706,7 @@ function openPost(pre, after, opt){
       b.onclick = () => {
         if (fin) recordDone(fin);
         const l = listById(pick);
-        const po = { id:'P' + (seq++), author:'me', trip:l ? l.id : null, list:l ? l.name : '山行', date:'2026-11-25', text:ta.value.trim(), wKind:l ? wKind(tripW(l)) : null, photos:photos.filter(id => chosen.has(id)), ptags:Object.fromEntries(Object.entries(ptags).filter(([k, v]) => chosen.has(k) && v.length)), w:l ? tripW(l).pack : 0, likes:0, liked:false, gear:l ? l.items.map(i => i[0]) : [] };
+        const po = { id:'P' + (seq++), author:'me', trip:l ? l.id : null, list:l ? l.name : '山行', date:TODAY_STR, text:ta.value.trim(), wKind:l ? wKind(tripW(l)) : null, photos:photos.filter(id => chosen.has(id)), ptags:Object.fromEntries(Object.entries(ptags).filter(([k, v]) => chosen.has(k) && v.length)), w:l ? tripW(l).pack : 0, likes:0, liked:false, gear:l ? l.items.map(i => i[0]) : [] };
         S.posts.unshift(po); close(); refreshAll();
         setTimeout(() => { const a = document.querySelector('#posts [data-post-id="'+po.id+'"]'); if (a) { a.scrollIntoView({ block:'center', behavior:'smooth' }); a.classList.add('flash'); } toast('投稿しました'); if (after) after(); }, 380);
       };
@@ -2812,7 +2743,7 @@ function openWelcome(){
 }
 // 設定の項目を下から選ぶ（今の物に ✓）
 function choosePref(k){
-  return actionSheet(PREF_OPTS[k].map(([v, , long], i) => ({ label:(v === PREF[k] ? '<span style="vertical-align:-3px;margin-right:6px">'+icon('check', 18)+'</span>' : '') + long, value:String(i) })))
+  return actionSheet(PREF_OPTS[k].map(([v, , long], i) => ({ label:(v === PREF[k] ? checkLbl() : '') + long, value:String(i) })))
     .then(r => { if (r == null) return; PREF[k] = PREF_OPTS[k][+r][0]; refreshAll(); });
 }
 /* ---------- 設定（自分のプロフィール右上の歯車から） ---------- */
@@ -2851,7 +2782,7 @@ function openSettings(){
     if (e.target.closest('[data-welcome]')) return openWelcome();
     const tg = e.target.closest('[data-tog]'); if (tg) { PREF[tg.dataset.tog] = !PREF[tg.dataset.tog]; return refreshAll(); }
     const st = e.target.closest('[data-set]'); if (st) return setIconSet(st.dataset.set);
-    if (e.target.closest('[data-reset]')) return dialog('最初に戻しますか？', '試作の中で変えた内容がすべて元に戻ります。', [{ label:icon('close', 20, 'var(--ink)'), value:false }, { label:'戻す', value:true, danger:true }])
+    if (e.target.closest('[data-reset]')) return confirmDlg('最初に戻しますか？', '試作の中で変えた内容がすべて元に戻ります。', '戻す')
       .then(ok => { if (ok) { S = JSON.parse(JSON.stringify(SEED)); PREF = JSON.parse(JSON.stringify(PREF_DEFAULT)); normAll(); refreshAll(); toast('最初に戻しました'); } });
     const r = e.target.closest('[data-s]'); if (!r) return;
     if (r.dataset.s === 'cats') {
@@ -2861,7 +2792,7 @@ function openSettings(){
       cs.addEventListener('click', e2 => {
         const ct = e2.target.closest('[data-ctag]'); if (!ct) return;
         const c = ct.dataset.ctag, cur = catTag(c);
-        actionSheet(TGROUPS.map(([t, label]) => ({ label:(t === cur ? '<span style="vertical-align:-3px;margin-right:6px">'+icon('check', 18)+'</span>' : '') + label, value:t })))
+        actionSheet(TGROUPS.map(([t, label]) => ({ label:(t === cur ? checkLbl() : '') + label, value:t })))
           .then(v => { if (!v || v === cur) return; PREF.catTag[c] = v; refreshAll(); toast(CAT[c].label + ' は「' + WTAG[v] + '」で数えます'); });
       });
     }
@@ -2896,7 +2827,7 @@ function openRate(afterTrip){
       sh.addEventListener('click', e => {
         const st = e.target.closest('[data-st]'); if (!st) return;
         stars = +st.dataset.st; b.disabled = false;
-        sh.querySelectorAll('[data-st]').forEach((x, i) => { x.innerHTML = icon(i < stars ? 'star_on' : 'star', 38, i < stars ? '#E8A317' : 'var(--faint)'); if (i === stars - 1) { x.classList.remove('pop'); void x.offsetWidth; x.classList.add('pop'); } });
+        sh.querySelectorAll('[data-st]').forEach((x, i) => { x.innerHTML = icon(i < stars ? 'star_on' : 'star', 38, i < stars ? '#E8A317' : 'var(--faint)'); if (i === stars - 1) { popAnim(x); } });
       });
       b.onclick = () => { close(); toast(stars >= 4 ? '評価ありがとうございます！' : '評価ありがとうございます。良くしていきます'); };
     } });
