@@ -2072,9 +2072,7 @@ function openList(lid){
         '</div></div>'+
       '<div class="ghead" style="padding-top:18px"><b>写真</b><span class="small" style="margin-left:auto">'+l.photos.length+' 枚</span></div>'+
       '<div class="pstrip"><button type="button" class="ptile add" data-addph style="width:76px;height:76px">'+icon('camera', 24)+'</button>'+l.photos.map(id => phTile(id, 76)).join('')+'</div>'+
-      (done ? '<div class="ghead" style="padding-top:22px"><b>持っていったギア</b></div>'
-        : packCheckCard(l)+'<div class="ghead" style="padding-top:22px"><b>持ち物</b></div>'+
-          '')+
+      (done ? '' : packCheckCard(l))+'<div style="height:22px"></div>'+
       (l.items.length ? rows : '<div class="empty">まだギアがありません。右下の ＋ から選ぶか、前の山行からコピーできます。</div>')+
       (done ? '<div class="ghead" style="margin-top:10px"><b>この山行の投稿</b></div>'+
           (posts.length ? posts.map(po => '<div class="mpost" data-openpost="'+po.id+'"><div class="mp-h"><span class="label">'+po.date+'</span><b>'+esc(po.list)+'</b></div><div class="pfoot"><p>'+esc(po.text)+'</p>'+likeBtn(po)+'</div></div>').join('')
