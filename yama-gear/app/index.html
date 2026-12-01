@@ -2037,7 +2037,7 @@ function openList(lid){
     const tot = listTotal(l), [n, u] = fmtW(tot);
     const items = l.items.filter(it => byId(it[0]));
     const catW = CATS.map(c => ({ c, w:l.items.filter(([gid]) => byId(gid) && byId(gid).cat === c.id).reduce((a, [gid, q]) => a + byId(gid).w * q, 0) })).filter(v => v.w).sort((a, b) => b.w - a.w);
-    const tw = tripW(l), base = tw.base, [bn, bu] = fmtW(base), pack = tw.pack, [pn, pu] = fmtW(pack), worn = tw.worn, cons = tw.cons;
+    const tw = tripW(l), base = tw.base, [bn, bu] = fmtW(base), pack = tw.pack, [pn, pu] = fmtW(pack);
     const bdiff = tw.whole ? tw.base - tw.gearBase : 0;
     const posts = tripPosts(l);
     const rowOf = ([gid, q]) => {
@@ -2069,10 +2069,8 @@ function openList(lid){
         '<div class="bmeas" id="l-bdiff">'+(tw.whole
           ? 'ギアの合計 '+wTxt(tw.gearBase)+' ・ 差 '+(bdiff >= 0 ? '＋' : '−')+wTxt(Math.abs(bdiff))+'（量っていない小物・袋など）'
           : '')+'</div>'+
-        '<div class="wline tap" data-jump="cons"><span class="wl">食料・水</span><span class="wv"><span class="num" id="l-cons" data-v="'+cons+'">'+fmtW(cons)[0]+'</span><span class="u">'+fmtW(cons)[1]+'</span></span></div>'+
-        '<div class="wline paren tap" data-jump="cons"><span class="wl">（パックウェイト</span><span class="wv"><span class="num" id="l-tot" data-v="'+pack+'">'+pn+'</span><span class="u">'+pu+'</span>）</span></div>'+
-        '<div class="wline tap'+(worn ? '' : ' none')+'" id="l-wornline" data-jump="worn"><span class="wl">行動着</span><span class="wv"><span class="num" id="l-worn" data-v="'+worn+'">'+fmtW(worn)[0]+'</span><span class="u">'+fmtW(worn)[1]+'</span></span></div>'+
-        '<div class="small" style="margin-top:4px" id="l-cnt">'+tw.n+' 点'+(!tw.n ? '' : ' ・ '+(tw.mc === tw.n ? 'すべて実測' : 'うち実測 '+tw.mc+' 点'))+'</div>'+
+        // 重さの欄はベースウェイトとパックウェイトの 2 つだけ（食料・水と行動着の重さは、下の持ち物の大枠の見出しにある。点・実測の内訳は ⓘ の中）
+        '<div class="wline tap" data-jump="cons"><span class="wl">パックウェイト</span><span class="wv"><span class="num" id="l-tot" data-v="'+pack+'">'+pn+'</span><span class="u">'+pu+'</span></span></div>'+
         '</div></div>'+
       '<div class="ghead" style="padding-top:18px"><b>写真</b><span class="small" style="margin-left:auto">'+l.photos.length+' 枚</span></div>'+
       '<div class="pstrip"><button type="button" class="ptile add" data-addph style="width:76px;height:76px">'+icon('camera', 24)+'</button>'+l.photos.map(id => phTile(id, 76)).join('')+'</div>'+
@@ -2148,6 +2146,7 @@ async function onListClick(e, s, lid){
       '<div class="gr static"><span class="gt"><b>＝ パックウェイト</b></span><span class="gv num" style="color:var(--ink)">'+wTxt(pack)+'</span></div>'+
       '<div class="gr static"><span class="gt">＋ 行動着</span><span class="gv">'+wTxt(worn)+'</span></div>'+
       '<div class="gr static"><span class="gt">＝ 全部（行動着も入れて）</span><span class="gv">'+wTxt(tot)+'</span></div></div>'+
+      '<p class="hint" style="margin-top:12px">'+tw.n+' 点'+(!tw.n ? '' : ' ・ '+(tw.mc === tw.n ? 'すべて実測' : 'うち実測 '+tw.mc+' 点'))+'</p>'+
       '<p class="hint" style="margin-top:12px">持ち物の行の右の ⋯ から、ベースウェイト・食料・水・行動着を切り替えられます（この山行だけ）。ギアのいつもの数え方は、ギアの「重さ・出典」で決めます。</p>' });
   }
   if (e.target.closest('[data-addph]')) {
