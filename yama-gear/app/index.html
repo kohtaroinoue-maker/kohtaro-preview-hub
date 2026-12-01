@@ -2967,7 +2967,7 @@ function openSettings(){
     if (r.dataset.s === 'cats') {
       // カテゴリごとの数え方（ベースウェイト／食料・水／行動着）。山行にギアを入れた時の初めの大枠になる（ギアごと・山行ごとにも変えられる）
       const cs = push(() => nav('設定', 'カテゴリ') + '<div class="scroll"><div class="ghead"><b>カテゴリ</b><span class="small" style="margin-left:auto">数え方</span></div><div class="group">'+
-        CATS.map(c => '<div class="gr" data-ctag="'+c.id+'"><span class="gi">'+icon(c.id, 22)+'</span><span class="gt">'+c.label+'<small>'+c.en+' ・ '+S.gear.filter(x => x.cat === c.id && x.status === 'owned').length+' 点</small></span><span class="gv">'+WTAG[catTag(c.id)]+'</span>'+icon('chev', 16, 'var(--faint)')+'</div>').join('')+'</div><div style="height:40px"></div></div>');
+        CATS.map(c => '<div class="gr" data-ctag="'+c.id+'"><span class="gi">'+icon(c.id, 22)+'</span><span class="gt">'+c.label+'<small>'+S.gear.filter(x => x.cat === c.id && x.status === 'owned').length+' 点</small></span><span class="gv">'+WTAG[catTag(c.id)]+'</span>'+icon('chev', 16, 'var(--faint)')+'</div>').join('')+'</div><div style="height:40px"></div></div>');
       cs.addEventListener('click', e2 => {
         const ct = e2.target.closest('[data-ctag]'); if (!ct) return;
         const c = ct.dataset.ctag, cur = catTag(c);
