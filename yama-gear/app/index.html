@@ -1834,7 +1834,7 @@ function dblk(d, muted){
 function tripCard(l){
   const done = l.status === 'done', [n, u] = fmtW(tripW(l).base);
   const cold = visibleCold(l), coldTag = cold && cold.level === 'warn' ? '<span class="coldtag">寒さ注意</span>' : '';
-  const sub = done ? daysTxt(l.days) + ((l.photos || []).length ? ' ・ 写真 ' + l.photos.length : '') + ' ・ ' + (tripPosts(l).length ? '投稿あり' : '未投稿')
+  const sub = done ? daysTxt(l.days)
     : daysTxt(l.days) + (l.minTemp != null ? ' ・ 最低 ' + tTxt(l.minTemp) : '') + (l.snow ? ' ・ 雪' : '') + ' ・ ' + leftTxt(l.date) + coldTag;
   return '<div class="lcard" data-list="'+l.id+'">'+dblk(l.date, done)+'<div style="min-width:0"><div class="ln">'+esc(l.name)+'</div><div class="small" style="margin-top:3px">'+sub+'</div></div>'+
     '<div class="lw"><div class="small" style="font-size:10.5px">ベースウェイト</div><span class="num">'+n+'</span><small class="small"> '+u+'</small></div>'+icon('chev', 16, 'var(--faint)')+'</div>';
