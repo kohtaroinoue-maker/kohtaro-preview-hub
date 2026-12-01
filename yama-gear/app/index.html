@@ -852,7 +852,8 @@ const yen = n => '約 ¥' + n.toLocaleString('en-US');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const BADGE = { ai:'<span class="badge b-ai">AI推定</span>', un:'<span class="badge b-un">未確認</span>', ok:'', cat:'' };
 // 一覧の印: 実測は黒い「実測」、量っていなければ出典（カタログ値は印なし・AI推定・未確認）
-const wBadge = x => isMeas(x) ? '<span class="badge b-m">実測</span>' : (BADGE[x.src] || '');
+// 一覧の行では実測は印を付けない（ふつうの状態）。実測でない物だけ出典の印を出す
+const wBadge = x => isMeas(x) ? '' : (BADGE[x.src] || '');
 
 function wishAgainst(w){
   const owned = S.gear.filter(x => x.status === 'owned');
