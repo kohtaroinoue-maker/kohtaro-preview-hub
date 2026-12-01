@@ -2084,8 +2084,8 @@ function openList(lid){
         : '<button type="button" class="btn primary block" data-done>山行を完了</button>')+'</div>'+
       // 持ち物を見ながらいつでも足せるように、＋ は右下に浮かせる（一番下まで送っても「山行を完了」に重ならない余白を取る）
       '<div style="height:56px"></div></div>'+
-      // 完了した山行も、持ち物を直せる（投稿済みなら一度だけ注意）
-      '<button type="button" class="fab" data-addgear aria-label="ギアを追加">'+icon('plus', 26, 'var(--paper)')+'</button>';
+      // 完了した山行は右下の ＋ を出さない（足す時は「…」の「ギアを追加」。投稿済みなら一度だけ注意）
+      (done ? '' : '<button type="button" class="fab" data-addgear aria-label="ギアを追加">'+icon('plus', 26, 'var(--paper)')+'</button>');
   });
   // 行の操作（個数・数え方・変更・外す）は右端の「⋯」。長押しでも同じ窓（近道）。押すだけなら今までどおりギア詳細
   s._after = sc => { const l = listById(lid); if (l) sc.querySelectorAll('.swipe').forEach(row => rowHold(row, async () => { if (await postedOk(s, l)) rowMenu(s, l, row.dataset.row); })); };
@@ -2160,8 +2160,9 @@ async function onListClick(e, s, lid){
   if (e.target.closest('[data-done]')) return openFinish(s, l);
   if (e.target.closest('[data-tpost]')) return openPost(l.id);
   if (e.target.closest('[data-tmore]')) {
-    const r = await actionSheet([{ label:'名前を変える', value:'rename' }].concat(l.status !== 'done' && !l.photos.length ? [{ label:'写真を足す', value:'photo' }] : [], [{ label:'この持ち物で次の計画を作る', value:'copy' }, { label:'削除', value:'del', danger:true }]));
+    const r = await actionSheet([{ label:'名前を変える', value:'rename' }].concat(l.status === 'done' ? [{ label:'ギアを追加', value:'add' }] : [], l.status !== 'done' && !l.photos.length ? [{ label:'写真を足す', value:'photo' }] : [], [{ label:'この持ち物で次の計画を作る', value:'copy' }, { label:'削除', value:'del', danger:true }]));
     if (r === 'photo') return addTripPhotos(s, l);
+    if (r === 'add') { if (await postedOk(s, l)) openAddGear(s, l); return; }
     if (r === 'copy') openNewTrip({ from:l.id });
     if (r === 'rename') openSheet({ title:'名前を変える', right:'保存', body:'<div style="height:8px"></div><label class="field"><span>名前</span><input id="r-name" value="'+esc(l.name)+'"></label>',
       onMount:(sh, close) => { const i = sh.querySelector('#r-name'); setTimeout(() => i.focus(), 420); sh.querySelector('[data-r]').onclick = () => { if (i.value.trim()) l.name = i.value.trim(); close(); refreshAll(); }; } });
