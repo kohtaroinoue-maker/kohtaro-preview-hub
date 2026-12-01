@@ -2590,7 +2590,7 @@ function postHtml(po, full){
     '<div class="pt">'+esc(po.list)+'</div>'+photo+
     '<div class="pacts">'+likeBtn(po)+'<button type="button" class="pshare" data-share="'+po.id+'" aria-label="送る">'+icon('send', 21, 'var(--mute)')+'</button></div>'+
     (po.text ? '<p>'+esc(po.text)+'</p>' : '')+
-    '<div class="pf"><span>パックウェイト '+wTxt(po.w)+(po.wKind ? '（'+po.wKind+'）' : '')+'</span><span>ギア '+gearCount(po)+' 点</span></div></article>';
+    '<div class="pf"><span>パックウェイト '+wTxt(po.w)+(po.wKind ? '（'+po.wKind+'）' : '')+'</span>'+(full ? '' : '<span>ギア '+gearCount(po)+' 点</span>')+'</div></article>';   // 詳細では下の「持っていったギア n 点」と同じなので出さない
 }
 // 投稿の …（自分の投稿: リンクをコピー・削除／ほかの人: リンクをコピー・ミュート・報告する）
 async function postMore(pid){
