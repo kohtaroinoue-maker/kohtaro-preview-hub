@@ -476,7 +476,6 @@ input{font:inherit;color:inherit}
 /* 山行の持ち物: カテゴリは小さい灰色の見出し、ギア名はふつうの太さ（大枠の見出し・ギア名・カテゴリが全部太字で、どれが見出しか分からなかった。2026-12-01） */
 .sec.sub{position:relative;z-index:1;padding:22px 20px 0;margin-bottom:-6px;line-height:1.3}   /* 見出しは下のギアに近づける（前のギアとは離す） */
 .sec.sub .h{font-family:var(--sans);font-size:12px;font-weight:700;color:var(--mute);letter-spacing:.04em}
-.sec.sub .label{display:none}
 .tempty{padding:12px 20px;font-size:12.5px;color:var(--faint)}
 .cold{position:relative;padding-right:34px;overflow:hidden;transition:height .22s var(--ease),opacity .22s,margin .22s,padding .22s}
 .cold.closing{height:0 !important;opacity:0;margin-top:0;padding-top:0;padding-bottom:0}
@@ -1161,7 +1160,7 @@ function groupedRows(items, animate){
     const its = items.filter(x => x.cat === c.id);
     if (!its.length) return;
     const tot = its.reduce((a, x) => a + x.w, 0);
-    html += '<div class="sec"><span class="h">'+c.label+'</span><span class="label">'+c.en+'</span><span class="ss">'+its.length+' 点 ・ '+wTxt(tot)+'</span></div>';
+    html += '<div class="sec"><span class="h">'+c.label+'</span><span class="ss">'+its.length+' 点 ・ '+wTxt(tot)+'</span></div>';
     its.forEach(x => { html += rowHtml(x, animate ? n++ : -1); });
   });
   return html;
@@ -1320,7 +1319,7 @@ function reviewBlock(x, canWrite){
   const rs = reviewsOf(x.name).sort((a, b) => b.helpful - a.helpful);
   const avg = rs.length ? rs.reduce((a, r) => a + r.stars, 0) / rs.length : 0;
   const mineDone = rs.some(r => r.user === 'me');
-  return '<div class="ghead" style="border-top:2px solid var(--ink);padding-top:18px"><b>口コミ</b><span class="label">REVIEWS</span>'+
+  return '<div class="ghead" style="border-top:2px solid var(--ink);padding-top:18px"><b>口コミ</b>'+
       (rs.length ? '<span class="rvavg">'+starsHtml(avg, 14)+'<b class="num">'+avg.toFixed(1)+'</b><span class="small">（'+rs.length+'）</span></span>' : '')+'</div>'+
     (rs.length ? rs.slice(0, 2).map(reviewCard).join('') : '<div class="empty" style="padding-top:4px">まだありません</div>')+
     '<div class="rv-btns">'+(rs.length > 2 ? '<button type="button" class="btn secondary" data-rvall>すべて（'+rs.length+'）</button>' : '')+
@@ -1477,9 +1476,9 @@ function openFieldSheet(title, val, opt, save){
 function openType(id, back){
   push(() => {
     const x = byId(id); if (!x) return nav(back, '') + '<div class="scroll"></div>';
-    return nav(back, '種類・カテゴリ') + '<div class="scroll"><div class="ghead"><b>カテゴリ</b><span class="label">CATEGORY</span></div><div class="group" style="margin-top:0">'+
+    return nav(back, '種類・カテゴリ') + '<div class="scroll"><div class="ghead"><b>カテゴリ</b></div><div class="group" style="margin-top:0">'+
       CATS.map(c => '<div class="gr'+(c.id === x.cat ? ' check' : '')+'" data-pick="'+c.id+'"><span class="gi">'+icon(c.id, 22)+'</span><span class="gt">'+c.label+'</span><span class="gv">'+(c.id === x.cat ? icon('check', 20, 'var(--blue)') : '')+'</span></div>').join('')+
-      '</div><div class="ghead"><b>種類</b><span class="label">TYPE</span></div>'+
+      '</div><div class="ghead"><b>種類</b></div>'+
       '<div class="group"><div class="gr" data-tyed><span class="gt">今の種類</span><span class="gv">'+esc(x.type || '未設定')+'</span>'+icon('chev', 16, 'var(--faint)')+'</div></div><div style="height:40px"></div></div>';
   }).addEventListener('click', e => {
     const x = byId(id); if (!x) return;
@@ -1507,9 +1506,9 @@ function openSpecs(id, back){
   push(() => {
     const x = byId(id); if (!x) return nav(back, '') + '<div class="scroll"></div>';
     const sp = x.spec || {};
-    return nav(back, 'スペック・メモ') + '<div class="scroll"><div class="ghead"><b>スペック</b><span class="label">SPECS</span></div><div class="group" style="margin-top:0">'+
+    return nav(back, 'スペック・メモ') + '<div class="scroll"><div class="ghead"><b>スペック</b></div><div class="group" style="margin-top:0">'+
       SPEC_KEYS.map(k => row(k, sp[k], k)).join('')+
-      '</div><div class="ghead"><b>その他</b><span class="label">NOTES</span></div><div class="group" style="margin-top:0">'+
+      '</div><div class="ghead"><b>その他</b></div><div class="group" style="margin-top:0">'+
       row('価格', x.price ? x.price.toLocaleString() + ' 円' : null, 'price')+row('購入日', x.bought, 'bought')+row('メモ', x.memo, 'memo')+
       '</div><div style="height:40px"></div></div>';
   }).addEventListener('click', e => {
@@ -1589,7 +1588,7 @@ function openNew(opt){
     const name = queryText(q);
     // 検索の次に、気になるギア（買った物をここから入れる）。検索以外の入れ方（撮影・手で入力）は、検索欄のすぐ下に小さく並べる
     const other = '<div class="agmore" style="gap:8px;padding:12px 20px 0"><button type="button" class="mini" data-cam>'+icon('camera', 16)+'型番タグを撮影</button><button type="button" class="mini" data-manual>'+(name ? '「'+esc(name)+'」を手で入力' : '手で入力')+'</button></div>';
-    const sec = (t, en) => '<div class="sec" style="padding-top:16px"><span class="h">'+t+'</span><span class="label">'+en+'</span></div>';
+    const sec = (t, en) => '<div class="sec" style="padding-top:16px"><span class="h">'+t+'</span></div>';
     if (!q) return other+(wishes().length ? sec('気になるギアから', 'WISH')+wishes().map(row).join('') : '');
     // 検索している間は、気になるギアと、持っていないギア（見本・AI）の両方を出す
     const m = gearMatcher(q), wi = wishes().filter(m), fo = pool().filter(m);
@@ -1856,8 +1855,8 @@ function renderLists(){
   }
   p.innerHTML = '<div class="scroll"><header class="bighead">'+CONTOUR+'<div class="titleRow"><div><div class="label">山行計画</div><h1 class="title">Trip</h1></div></div></header>'+
     (hero || '<div class="empty">次の山行の計画はまだありません。右下の ＋ から作りましょう。</div>')+
-    (plans.length > 1 ? '<div class="ghead"><b>これから</b><span class="label">UPCOMING</span></div><div class="group" style="margin-top:0">'+plans.slice(1).map(tripCard).join('')+'</div>' : '')+
-    (done.length ? '<div class="ghead"><b>行った山行</b><span class="label">DONE</span><span class="small" style="margin-left:auto">'+done.length+' 回</span></div><div class="group" style="margin-top:0">'+done.map(tripCard).join('')+'</div>' : '')+
+    (plans.length > 1 ? '<div class="ghead"><b>これから</b></div><div class="group" style="margin-top:0">'+plans.slice(1).map(tripCard).join('')+'</div>' : '')+
+    (done.length ? '<div class="ghead"><b>行った山行</b><span class="small" style="margin-left:auto">'+done.length+' 回</span></div><div class="group" style="margin-top:0">'+done.map(tripCard).join('')+'</div>' : '')+
     '<div style="height:100px"></div></div>'+
     '<button type="button" class="fab" data-newlist aria-label="新しい計画">'+icon('plus', 26, 'var(--paper)')+'</button>';
   p.querySelector('.scroll').scrollTop = top;
@@ -2055,7 +2054,7 @@ function openList(lid){
     const rows = TGROUPS.map(([tg, label, empty]) => {
       const its = items.filter(([gid]) => tagIn(l, gid) === tg);
       const inner = tg === 'base'
-        ? CATS.map(c => ({ c, its:its.filter(([gid]) => byId(gid).cat === c.id) })).filter(v => v.its.length).map(v => '<div class="sec sub"><span class="h">'+v.c.label+'</span><span class="label">'+v.c.en+'</span></div>'+v.its.map(rowOf).join('')).join('')
+        ? CATS.map(c => ({ c, its:its.filter(([gid]) => byId(gid).cat === c.id) })).filter(v => v.its.length).map(v => '<div class="sec sub"><span class="h">'+v.c.label+'</span></div>'+v.its.map(rowOf).join('')).join('')
         : its.map(rowOf).join('');
       return '<div class="tgroup" data-group="'+tg+'"><div class="thead"><b>'+label+'</b><span class="small">'+its.length+' 点</span><span class="num">'+wTxt(sumBy(l, t => t === tg))+'</span></div>'+
         (inner || '<div class="tempty">'+empty+'</div>')+'</div>';
@@ -2075,15 +2074,15 @@ function openList(lid){
         '<div class="wline tap'+(worn ? '' : ' none')+'" id="l-wornline" data-jump="worn"><span class="wl">行動着</span><span class="wv"><span class="num" id="l-worn" data-v="'+worn+'">'+fmtW(worn)[0]+'</span><span class="u">'+fmtW(worn)[1]+'</span></span></div>'+
         '<div class="small" style="margin-top:4px" id="l-cnt">'+tw.n+' 点'+(!tw.n ? '' : ' ・ '+(tw.mc === tw.n ? 'すべて実測' : 'うち実測 '+tw.mc+' 点'))+'</div>'+
         '</div></div>'+
-      '<div class="ghead" style="padding-top:18px"><b>写真</b><span class="label">PHOTOS</span><span class="small" style="margin-left:auto">'+l.photos.length+' 枚</span></div>'+
+      '<div class="ghead" style="padding-top:18px"><b>写真</b><span class="small" style="margin-left:auto">'+l.photos.length+' 枚</span></div>'+
       '<div class="pstrip"><button type="button" class="ptile add" data-addph style="width:76px;height:76px">'+icon('camera', 24)+'</button>'+l.photos.map(id => phTile(id, 76)).join('')+'</div>'+
       '<div class="bar" id="l-bar">'+catW.map((v, i) => '<i style="width:'+(tot ? v.w / tot * 100 : 0)+'%;background:'+BAR[Math.min(i, BAR.length - 1)]+'"></i>').join('')+'</div>'+
       '<div class="legend">'+catW.slice(0, 4).map((v, i) => '<span><i style="background:'+BAR[i]+'"></i>'+v.c.label+' '+wTxt(v.w)+'</span>').join('')+(catW.length > 4 ? '<span>ほか '+(catW.length - 4)+'</span>' : '')+'</div>'+
-      (done ? '<div class="ghead" style="padding-top:22px"><b>持っていったギア</b><span class="label">ITEMS</span></div>'
-        : packCheckCard(l)+'<div class="ghead" style="padding-top:22px"><b>持ち物</b><span class="label">ITEMS</span></div>'+
+      (done ? '<div class="ghead" style="padding-top:22px"><b>持っていったギア</b></div>'
+        : packCheckCard(l)+'<div class="ghead" style="padding-top:22px"><b>持ち物</b></div>'+
           '')+
       (l.items.length ? rows : '<div class="empty">まだギアがありません。右下の ＋ から選ぶか、前の山行からコピーできます。</div>')+
-      (done ? '<div class="ghead" style="margin-top:10px"><b>この山行の投稿</b><span class="label">POSTS</span></div>'+
+      (done ? '<div class="ghead" style="margin-top:10px"><b>この山行の投稿</b></div>'+
           (posts.length ? posts.map(po => '<div class="mpost" data-openpost="'+po.id+'"><div class="mp-h"><span class="label">'+po.date+'</span><b>'+esc(po.list)+'</b></div><div class="pfoot"><p>'+esc(po.text)+'</p>'+likeBtn(po)+'</div></div>').join('')
             : '<div class="empty" style="padding-top:4px">まだ投稿していません。</div>')
         : '')+
@@ -2303,7 +2302,7 @@ function openSwap(ts, l, oldId){
     '<span class="gt">'+esc(x.name)+(x.status === 'wish' || x.fav ? '<span class="wst" role="img" aria-label="'+(x.status === 'wish' ? '気になる' : 'お気に入り')+'">'+icon('star_on', 13, 'var(--ink)')+'</span>' : '')+(x.ai ? '<span class="badge b-ai">AI推定</span>' : '')+
     '<small>'+(x.type ? esc(x.type) + ' ・ ' : '')+wTxt(x.w)+(x.status !== 'owned' && x.price != null ? '　' + yen(x.price) : '')+'</small></span>'+
     '<span class="gv num swd">'+delta(Math.round(x.w - old.w))+'</span></div>';
-  const sec = (t, en, n) => '<div class="sec"><span class="h">'+t+'</span><span class="label">'+en+'</span><span class="ss">'+n+' 点</span></div>';
+  const sec = (t, en, n) => '<div class="sec"><span class="h">'+t+'</span><span class="ss">'+n+' 点</span></div>';
   const listHtml = () => {
     const m = q ? gearMatcher(q) : x => x.cat === old.cat;
     const inList = new Set(l.items.map(i => i[0]));
@@ -2384,7 +2383,7 @@ function openAddGear(s, l, opt){
     if (picked.length) h += '<div class="agg first"><b>持っていない</b><span class="small">'+picked.length+' 点</span></div>'+picked.map(row).join('')+
       '<div class="agg"><b>持っている</b><span class="small">'+own.length+' 点</span></div>';
     if (own.length) return h + CATS.map(c => { const v = own.filter(x => x.cat === c.id);
-      return v.length ? '<div class="sec"><span class="h">'+c.label+'</span><span class="label">'+c.en+'</span></div>'+v.map(row).join('') : ''; }).join('');
+      return v.length ? '<div class="sec"><span class="h">'+c.label+'</span></div>'+v.map(row).join('') : ''; }).join('');
     // 持っているギアに無い時は、まだ登録していない持っているギアを、その場で登録して入れられる（ギアを登録の窓を重ねて開く）
     return h + '<div class="empty" style="padding-bottom:12px">'+(q || cat || starOnly ? '見つかりませんでした。' : '追加できるギアがありません。')+'</div>'+
       (starOnly ? '' : '<div class="agmore"><button type="button" class="mini" data-newown>'+icon('plus', 15)+'持っているギアを登録</button></div>');
@@ -2638,8 +2637,8 @@ function openPostDetail(pid, back){
       (own ? '<button type="button" class="star" data-fav="'+own.id+'" aria-pressed="'+!!own.fav+'" aria-label="お気に入り">'+icon(own.fav ? 'star_on' : 'star', 22, 'var(--ink)')+'</button>' : wishStar(it[0], 'data-want="'+i+'"'))+icon('chev', 16, 'var(--faint)')+'</div>'; }).join('');
     const tagNames = [...new Set(Object.values(po.ptags || {}).flat())];
     return nav(back, po.list) + '<div class="scroll">'+postHtml(po, true).replace('class="post"', 'class="post" style="border-top:0"')+
-      (tagNames.length ? '<div class="ghead" style="padding-top:8px"><b>写真に写っているギア</b><span class="label">TAGS</span></div><div class="catpick">'+tagNames.map(nm => '<button type="button" class="chip" data-gname="'+esc(nm)+'">'+icon('type', 13)+' '+esc(nm)+'</button>').join('')+'</div>' : '')+
-      '<div class="ghead"><b>持っていったギア</b><span class="label">GEAR</span><span class="small" style="margin-left:auto">'+gearCount(po)+' 点</span></div>'+
+      (tagNames.length ? '<div class="ghead" style="padding-top:8px"><b>写真に写っているギア</b></div><div class="catpick">'+tagNames.map(nm => '<button type="button" class="chip" data-gname="'+esc(nm)+'">'+icon('type', 13)+' '+esc(nm)+'</button>').join('')+'</div>' : '')+
+      '<div class="ghead"><b>持っていったギア</b><span class="small" style="margin-left:auto">'+gearCount(po)+' 点</span></div>'+
 
       '<div class="group" style="margin-top:'+(po.gear ? 0 : 8)+'px">'+gearHtml+'</div><div style="height:40px"></div></div>';
   });
@@ -2927,18 +2926,18 @@ function openSettings(){
   const pick = (k, ic, title) => '<div class="gr" data-pref="'+k+'"><span class="gi">'+icon(ic, 22)+'</span><span class="gt">'+title+'</span><span class="gv">'+OPTS[k].find(v => v[0] === PREF[k])[1]+'</span>'+icon('chev', 16, 'var(--faint)')+'</div>';
   const sw = (k, ic, title, sub) => '<div class="gr" data-tog="'+k+'" role="switch" aria-checked="'+!!PREF[k]+'"><span class="gi">'+icon(ic, 22)+'</span><span class="gt">'+title+'<small>'+sub+'</small></span><span class="tgl'+(PREF[k] ? ' on' : '')+'"></span></div>';
   const s = push(() => nav('プロフィール', '設定') + '<div class="scroll"><div class="dhead"><div class="label">SETTINGS</div><h2 style="font-family:var(--serif);font-weight:900;font-size:24px;margin:4px 0 0">設定</h2></div>'+
-    '<div class="ghead"><b>表示</b><span class="label">DISPLAY</span></div><div class="group" style="margin-top:0">'+pick('unit', 'weight', '重さの単位')+'</div>'+
-    '<div class="ghead"><b>公開</b><span class="label">PRIVACY</span></div><div class="group" style="margin-top:0">'+pick('acct', 'lock', 'アカウント')+pick('profileGear', 'star', 'プロフィールに出すギア')+'</div>'+
-    '<div class="ghead"><b>投稿</b><span class="label">POST</span></div><div class="group" style="margin-top:0">'+pick('photosAll', 'image', '投稿の写真')+'</div>'+
-    '<div class="ghead"><b>知らせ</b><span class="label">ALERTS</span></div><div class="group" style="margin-top:0">'+
+    '<div class="ghead"><b>表示</b></div><div class="group" style="margin-top:0">'+pick('unit', 'weight', '重さの単位')+'</div>'+
+    '<div class="ghead"><b>公開</b></div><div class="group" style="margin-top:0">'+pick('acct', 'lock', 'アカウント')+pick('profileGear', 'star', 'プロフィールに出すギア')+'</div>'+
+    '<div class="ghead"><b>投稿</b></div><div class="group" style="margin-top:0">'+pick('photosAll', 'image', '投稿の写真')+'</div>'+
+    '<div class="ghead"><b>知らせ</b></div><div class="group" style="margin-top:0">'+
       sw('packCheck', 'check', '持ち物チェック', '足りない物を山行の画面で知らせる')+sw('coldAlert', 'temp', '寒さの知らせ', '寝袋と想定最低気温を比べる')+'</div>'+
-    '<div class="ghead"><b>データ</b><span class="label">DATA</span></div>'+
+    '<div class="ghead"><b>データ</b></div>'+
     '<div class="group" style="margin-top:0">'+
       '<div class="gr" data-s="cats"><span class="gi">'+icon('type', 22)+'</span><span class="gt">カテゴリ</span><span class="gv">'+CATS.length+' 個</span>'+icon('chev', 16, 'var(--faint)')+'</div>'+
       '<div class="gr" data-s="backup"><span class="gi">'+icon('backup', 22)+'</span><span class="gt">データのバックアップ</span><span class="gv"></span>'+icon('chev', 16, 'var(--faint)')+'</div>'+
       '<div class="gr" data-s="ai"><span class="gi">'+icon('ai', 22)+'</span><span class="gt">AI（Gemini）</span><span class="gv">使える</span>'+icon('chev', 16, 'var(--faint)')+'</div>'+
     '</div>'+
-    '<div class="ghead"><b>フィードバック</b><span class="label">FEEDBACK</span></div>'+
+    '<div class="ghead"><b>フィードバック</b></div>'+
     '<div class="group" style="margin-top:0">'+
       '<div class="gr" data-s="rate"><span class="gi">'+icon('star', 22)+'</span><span class="gt">アプリを評価する</span>'+icon('chev', 16, 'var(--faint)')+'</div>'+
       '<div class="gr" data-s="feedback"><span class="gi">'+icon('pen', 22)+'</span><span class="gt">ご意見・不具合を送る</span>'+icon('chev', 16, 'var(--faint)')+'</div>'+
@@ -2961,7 +2960,7 @@ function openSettings(){
     const r = e.target.closest('[data-s]'); if (!r) return;
     if (r.dataset.s === 'cats') {
       // カテゴリごとの数え方（ベースウェイト／食料・水／行動着）。山行にギアを入れた時の初めの大枠になる（ギアごと・山行ごとにも変えられる）
-      const cs = push(() => nav('設定', 'カテゴリ') + '<div class="scroll"><div class="ghead"><b>カテゴリ</b><span class="label">CATEGORIES</span><span class="small" style="margin-left:auto">数え方</span></div><div class="group">'+
+      const cs = push(() => nav('設定', 'カテゴリ') + '<div class="scroll"><div class="ghead"><b>カテゴリ</b><span class="small" style="margin-left:auto">数え方</span></div><div class="group">'+
         CATS.map(c => '<div class="gr" data-ctag="'+c.id+'"><span class="gi">'+icon(c.id, 22)+'</span><span class="gt">'+c.label+'<small>'+c.en+' ・ '+S.gear.filter(x => x.cat === c.id && x.status === 'owned').length+' 点</small></span><span class="gv">'+WTAG[catTag(c.id)]+'</span>'+icon('chev', 16, 'var(--faint)')+'</div>').join('')+'</div><div style="height:40px"></div></div>');
       cs.addEventListener('click', e2 => {
         const ct = e2.target.closest('[data-ctag]'); if (!ct) return;
