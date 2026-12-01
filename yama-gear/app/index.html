@@ -1972,7 +1972,7 @@ function packCheckCard(l){
   const n = issues.length;
   if (!n) return '';   // 足りない物が無ければ出さない（「OK」だけのカードは置かない）
   return '<div class="pchk has">'+
-    '<button type="button" class="pchk-h" data-chk>'+icon('info', 18, 'var(--warn)')+'<b>持ち物チェック</b>'+
+    '<button type="button" class="pchk-h" data-chk>'+icon('info', 18, 'var(--warn)')+'<b>足りないかも</b>'+
       '<span class="small">'+n + ' 件'+'</span>'+icon(open ? 'minus' : 'plus', 14, 'var(--faint)')+'</button>'+
     (open ? '<div class="pchk-b">'+
       issues.map(it => '<div class="pchk-r"><span>'+esc(it.text)+'</span>'+
