@@ -1098,7 +1098,7 @@ function buildGearPage(){
     '<div class="compact" id="g-compact"><b>Gear</b><span class="small" id="gc-sum"></span></div>'+
     '<div class="scroll" id="g-scroll">'+
       '<header class="bighead">'+CONTOUR+
-        '<div class="titleRow"><div><div class="label">ギア管理</div><h1 class="title">Gear</h1></div>'+
+        '<div class="titleRow"><div><h1 class="title">Gear</h1></div>'+
         '<div class="sum"><div><span class="num" id="g-count">0</span></div><div class="small" id="g-sum"></div></div></div>'+
         '<div class="searchRow"><label class="search">'+icon('search', 18, 'var(--mute)')+'<input id="q" type="search" enterkeyhint="search" placeholder="'+Q_HINT+'" autocomplete="off"></label></div>'+
       '</header>'+
@@ -1170,7 +1170,7 @@ function openStatusList(){
   const s = push(() => {
     const items = S.gear.filter(x => x.status === 'wish');
     const wp = items.filter(x => x.price != null).reduce((a, x) => a + x.price, 0);
-    return nav('Gear', label) + '<div class="scroll"><div class="dhead"><div class="label">WISH LIST</div>'+
+    return nav('Gear', label) + '<div class="scroll"><div class="dhead">'+
       '<h2 style="font-family:var(--serif);font-weight:900;font-size:24px;margin:4px 0 0">'+label+'</h2>'+
       '<p class="small" style="line-height:1.8">'+items.length + ' 点'+(wp ? ' ・ 合計 ' + yen(wp) + '（参考値）' : '')+(items.some(x => x.plan) ? ' ・ うち買う予定 ' + items.filter(x => x.plan).length + ' 点' : '')+'</p></div>'+
       '<div class="list">'+(items.length ? groupedRows(items, false) : '<div class="empty">まだありません。気になったギアの ☆ を押すと、ここに入ります。</div>')+'</div></div>';
@@ -1326,7 +1326,7 @@ function reviewBlock(x, canWrite){
       (canWrite && !mineDone ? '<button type="button" class="btn primary" data-rvwrite>'+icon('pen', 15, 'var(--paper)')+'書く</button>' : '')+'</div>';
 }
 function openReviews(x, back){
-  push(() => nav(back, '口コミ') + '<div class="scroll"><div class="dhead"><div class="label">REVIEWS</div><h2 style="font-family:var(--serif);font-weight:900;font-size:22px;margin:4px 0 0">'+esc(x.name)+'</h2></div>'+
+  push(() => nav(back, '口コミ') + '<div class="scroll"><div class="dhead"><h2 style="font-family:var(--serif);font-weight:900;font-size:22px;margin:4px 0 0">'+esc(x.name)+'</h2></div>'+
     reviewsOf(x.name).sort((a, b) => b.helpful - a.helpful).map(reviewCard).join('')+'<div style="height:40px"></div></div>')
     .addEventListener('click', e => { if (reviewClick(e)) return; postClick(e, '口コミ'); });
 }
@@ -1429,7 +1429,7 @@ function openWeight(id, back){
     const x = byId(id); if (!x) return nav(back, '') + '<div class="scroll"></div>';
     const [n, u] = fmtW(x.w), meas = isMeas(x), srcName = SRC_NAME[x.src] || '—';
     const diff = meas && x.cw ? x.m - x.cw : null;
-    return nav(back, '重さ・出典') + '<div class="scroll"><div class="dhead"><div class="label">WEIGHT</div><h2 style="font-family:var(--serif);font-size:22px;margin:4px 0">重さ・出典</h2>'+
+    return nav(back, '重さ・出典') + '<div class="scroll"><div class="dhead"><h2 style="font-family:var(--serif);font-size:22px;margin:4px 0">重さ・出典</h2>'+
       '<div class="bigw"><span class="num">'+n+'</span><span class="u">'+u+'</span>'+(meas ? '<span class="badge b-m">実測</span>' : '<span class="badge b-cat">'+srcLabel(x)+'</span>')+'</div>'+
       (meas ? '' : '<p class="small">まだ量っていません</p>')+'</div>'+
       '<div class="group">'+
@@ -1494,7 +1494,7 @@ function openUsage(id, back){
   push(() => {
     const x = byId(id); if (!x) return nav(back, '') + '<div class="scroll"></div>';
     const trips = ['日帰り ハイク','テント泊 1泊2日','冬の小屋泊','日帰り ハイク','テント泊 2泊3日','日帰り 低山'].slice(0, x.use ? x.use[0] : 0);
-    return nav(back, '山行で使った') + '<div class="scroll"><div class="dhead"><div class="label">USAGE</div>'+
+    return nav(back, '山行で使った') + '<div class="scroll"><div class="dhead">'+
       '<div class="bigw"><span class="num">'+(x.use ? x.use[0] : 0)+'</span><span class="u">回</span></div><p class="small">'+(x.use ? '山行に持っていきました' : '記録なし')+'</p></div>'+
       '<div class="group">'+trips.map((t, i) => '<div class="gr static"><span class="gi">'+icon('mountain', 18)+'</span><span class="gt">'+t+'<small>2026-'+String(10 - i).padStart(2, '0')+'</small></span></div>').join('')+'</div><div style="height:40px"></div></div>';
   });
@@ -1530,7 +1530,7 @@ function openAlt(id, back){
     else body = '<p class="hint" style="padding-top:12px">今 '+wTxt(x.w)+' ・ 価格は参考値</p><div style="margin-top:6px">'+
       cands.map(c => '<div class="cand enter"><span>'+icon(x.cat, 24, 'var(--ink)', true)+'</span><div class="cm"><div class="cn">'+esc(c.name)+'</div><div class="cd">'+wTxt(c.w)+'　'+delta(c.w - x.w)+'</div><div class="cp">'+yen(c.price)+'</div></div>'+
         wishStar(c.name, 'data-add="'+c.k+'" data-w="'+c.w+'" data-p="'+c.price+'" data-n="'+esc(c.name)+'"')+'</div>').join('')+'</div>';
-    return nav(back, '別の選択肢') + '<div class="scroll"><div class="dhead"><div class="label">ALTERNATIVES</div><h2 style="font-family:var(--serif);font-size:22px;margin:4px 0 0">別の選択肢</h2></div>'+body+'<div style="height:40px"></div></div>';
+    return nav(back, '別の選択肢') + '<div class="scroll"><div class="dhead"><h2 style="font-family:var(--serif);font-size:22px;margin:4px 0 0">別の選択肢</h2></div>'+body+'<div style="height:40px"></div></div>';
   });
   setTimeout(() => { state = 'done'; s._render(); }, 1400);
   s.addEventListener('click', e => {
@@ -1848,12 +1848,12 @@ function renderLists(){
   let hero = '';
   if (next) {
     const nw = tripW(next), [n, u] = fmtW(nw.base);
-    hero = '<div class="hero" data-list="'+next.id+'"><div class="label">NEXT ・ '+leftTxt(next.date)+'</div>'+
+    hero = '<div class="hero" data-list="'+next.id+'"><div class="label">'+leftTxt(next.date)+'</div>'+
       '<div class="hn">'+esc(next.name)+'</div><div class="small">'+jpDate(next.date)+' から '+daysTxt(next.days)+(next.minTemp != null ? ' ・ 想定最低気温 '+tTxt(next.minTemp) : '')+(next.snow ? ' ・ 雪' : '')+((visibleCold(next) || {}).level === 'warn' ? '<span class="coldtag">寒さ注意</span>' : '')+'</div>'+
       '<div class="hrow"><div><div class="small">ベースウェイト</div><span class="num" style="font-size:34px">'+n+'</span><span class="small"> '+u+'</span><div class="small">食料・水 '+wTxt(nw.cons)+'（パックウェイト '+wTxt(nw.pack)+'）・ '+nw.n+' 点</div></div>'+
       '</div></div>';
   }
-  p.innerHTML = '<div class="scroll"><header class="bighead">'+CONTOUR+'<div class="titleRow"><div><div class="label">山行計画</div><h1 class="title">Trip</h1></div></div></header>'+
+  p.innerHTML = '<div class="scroll"><header class="bighead">'+CONTOUR+'<div class="titleRow"><div><h1 class="title">Trip</h1></div></div></header>'+
     (hero || '<div class="empty">次の山行の計画はまだありません。右下の ＋ から作りましょう。</div>')+
     (plans.length > 1 ? '<div class="ghead"><b>これから</b></div><div class="group" style="margin-top:0">'+plans.slice(1).map(tripCard).join('')+'</div>' : '')+
     (done.length ? '<div class="ghead"><b>行った山行</b><span class="small" style="margin-left:auto">'+done.length+' 回</span></div><div class="group" style="margin-top:0">'+done.map(tripCard).join('')+'</div>' : '')+
@@ -2060,7 +2060,7 @@ function openList(lid){
         (inner || '<div class="tempty">'+empty+'</div>')+'</div>';
     }).join('');
     return nav('Trip', l.name, '<button type="button" class="iconbtn" data-tmore aria-label="その他">'+icon('more', 24)+'</button>') + '<div class="scroll">'+
-      '<div class="dhead"><div class="label">'+(done ? 'DONE' : 'PLAN ・ ' + leftTxt(l.date))+'</div>'+
+      '<div class="dhead">'+(done ? '' : '<div class="label">'+leftTxt(l.date)+'</div>')+''+
         '<h2 style="font-family:var(--serif);font-weight:900;font-size:24px;margin:4px 0 0">'+esc(l.name)+'</h2>'+
         '<div class="small" style="margin-top:2px">'+jpDate(l.date)+(done ? ' に行った ・ ' : ' から ')+daysTxt(l.days)+'</div>'+
         '<div class="temprow"><button type="button" class="tempbtn'+(l.minTemp == null ? ' unset' : '')+'" data-temp>'+icon('temp', 17)+'<span>想定最低気温</span><b class="num">'+tTxt(l.minTemp)+'</b>'+icon('chev', 14, 'var(--faint)')+'</button>'+
@@ -2321,7 +2321,7 @@ function openSwap(ts, l, oldId){
     return h + '<div style="height:40px"></div>';
   };
   const s = push(() => nav('戻る', c.label) + '<div class="scroll">'+
-    '<div class="dhead" style="padding-bottom:0"><div class="label">CHANGE ・ '+c.en+'</div><h2 style="font-family:var(--serif);font-weight:900;font-size:22px;margin:4px 0 0">'+c.label+'</h2></div>'+
+    '<div class="dhead" style="padding-bottom:0"><h2 style="font-family:var(--serif);font-weight:900;font-size:22px;margin:4px 0 0">'+c.label+'</h2></div>'+
     '<div class="swnow"><span class="small">今</span><b>'+esc(old.name)+'</b><span class="num">'+wTxt(old.w)+'</span></div>'+
     '<div class="searchRow" style="margin:6px 20px 0"><label class="search">'+icon('search', 18, 'var(--mute)')+'<input id="sw-q" type="search" enterkeyhint="search" placeholder="'+Q_HINT+'" autocomplete="off"></label></div>'+
     '<div id="sw-list">'+listHtml()+'</div></div>');
@@ -2569,7 +2569,7 @@ function renderHome(){
   const p = $('#tp-home');
   const sc = p.querySelector('.scroll'), top = sc ? sc.scrollTop : 0;
   p.innerHTML = '<div class="scroll"><header class="bighead">'+CONTOUR+
-    '<div class="titleRow"><div><div class="label">タイムライン</div><h1 class="title">Home</h1></div>'+
+    '<div class="titleRow"><div><h1 class="title">Home</h1></div>'+
     '<button type="button" class="avbtn" data-me aria-label="自分のプロフィール">'+avatar('me', 38)+'</button></div></header>'+
     '<div id="posts">'+S.posts.map(po => postHtml(po)).join('')+'</div>'+
     '<div style="height:100px"></div></div>'+
@@ -2894,7 +2894,7 @@ function openWelcome(){
       o.map(([v, short], j) => '<button type="button" class="'+(j === i ? 'on' : '')+'" data-w="'+k+'" data-i="'+j+'" style="font-size:13.5px">'+short+'</button>').join('')+'</div>'; };
   const line = (ic, t, sub) => '<div class="gr static"><span class="gi">'+icon(ic, 22)+'</span><span class="gt">'+t+'<small>'+sub+'</small></span></div>';
   openSheet({ title:'はじめに', right:'完了', tall:true,
-    body:'<div class="dhead" style="padding-top:2px"><div class="label">WELCOME</div><h2 style="font-family:var(--serif);font-weight:900;font-size:22px;margin:4px 0 0">公開のしかた</h2>'+
+    body:'<div class="dhead" style="padding-top:2px"><h2 style="font-family:var(--serif);font-weight:900;font-size:22px;margin:4px 0 0">公開のしかた</h2>'+
       '<p class="small" style="margin:6px 0 0">あとで設定から変えられます</p></div>'+
       '<div class="ghead"><b>いつも</b></div><div class="group" style="margin-top:0">'+
         line('send', '投稿は公開', 'ギアのリスト・重さ・選んだ写真が載る')+line('star', '気になるギアは自分だけ', 'ほかの人には見えない')+'</div>'+
@@ -2925,7 +2925,7 @@ function openSettings(){
   const OPTS = PREF_OPTS;
   const pick = (k, ic, title) => '<div class="gr" data-pref="'+k+'"><span class="gi">'+icon(ic, 22)+'</span><span class="gt">'+title+'</span><span class="gv">'+OPTS[k].find(v => v[0] === PREF[k])[1]+'</span>'+icon('chev', 16, 'var(--faint)')+'</div>';
   const sw = (k, ic, title, sub) => '<div class="gr" data-tog="'+k+'" role="switch" aria-checked="'+!!PREF[k]+'"><span class="gi">'+icon(ic, 22)+'</span><span class="gt">'+title+'<small>'+sub+'</small></span><span class="tgl'+(PREF[k] ? ' on' : '')+'"></span></div>';
-  const s = push(() => nav('プロフィール', '設定') + '<div class="scroll"><div class="dhead"><div class="label">SETTINGS</div><h2 style="font-family:var(--serif);font-weight:900;font-size:24px;margin:4px 0 0">設定</h2></div>'+
+  const s = push(() => nav('プロフィール', '設定') + '<div class="scroll"><div class="dhead"><h2 style="font-family:var(--serif);font-weight:900;font-size:24px;margin:4px 0 0">設定</h2></div>'+
     '<div class="ghead"><b>表示</b></div><div class="group" style="margin-top:0">'+pick('unit', 'weight', '重さの単位')+'</div>'+
     '<div class="ghead"><b>公開</b></div><div class="group" style="margin-top:0">'+pick('acct', 'lock', 'アカウント')+pick('profileGear', 'star', 'プロフィールに出すギア')+'</div>'+
     '<div class="ghead"><b>投稿</b></div><div class="group" style="margin-top:0">'+pick('photosAll', 'image', '投稿の写真')+'</div>'+
@@ -2969,10 +2969,10 @@ function openSettings(){
           .then(v => { if (!v || v === cur) return; PREF.catTag[c] = v; refreshAll(); });
       });
     }
-    if (r.dataset.s === 'backup') push(() => nav('設定', 'バックアップ') + '<div class="scroll"><div class="dhead"><div class="label">BACKUP</div><h2 style="font-family:var(--serif);font-size:22px;margin:4px 0">データのバックアップ</h2><p class="small" style="line-height:1.8">ギアと山行計画を1つのファイルに書き出します。機種変更のときに取り込めます。</p></div>'+
+    if (r.dataset.s === 'backup') push(() => nav('設定', 'バックアップ') + '<div class="scroll"><div class="dhead"><h2 style="font-family:var(--serif);font-size:22px;margin:4px 0">データのバックアップ</h2><p class="small" style="line-height:1.8">ギアと山行計画を1つのファイルに書き出します。機種変更のときに取り込めます。</p></div>'+
       '<div class="btnrow"><button type="button" class="btn primary block" data-fake="書き出しました（試作）">JSON を書き出す</button><button type="button" class="btn secondary block" data-fake="取り込みはこの試作では省略">JSON を取り込む</button></div></div>')
       .addEventListener('click', e => { const f = e.target.closest('[data-fake]'); if (f) toast(f.dataset.fake); });
-    if (r.dataset.s === 'ai') push(() => nav('設定', 'AI') + '<div class="scroll"><div class="dhead"><div class="label">AI</div><h2 style="font-family:var(--serif);font-size:22px;margin:4px 0">AI（Gemini）</h2><p class="small" style="line-height:1.8">型番タグの読み取りと、別の選択肢探しに使います。AI の結果は「AI推定」として表示され、確かめてから確定にできます。</p></div>'+
+    if (r.dataset.s === 'ai') push(() => nav('設定', 'AI') + '<div class="scroll"><div class="dhead"><h2 style="font-family:var(--serif);font-size:22px;margin:4px 0">AI（Gemini）</h2><p class="small" style="line-height:1.8">型番タグの読み取りと、別の選択肢探しに使います。AI の結果は「AI推定」として表示され、確かめてから確定にできます。</p></div>'+
       '<div class="group"><div class="gr static"><span class="gt">API キー</span><span class="gv">設定済み</span></div></div></div>');
     if (r.dataset.s === 'rate') openRate();
     if (r.dataset.s === 'feedback') openFeedback();
