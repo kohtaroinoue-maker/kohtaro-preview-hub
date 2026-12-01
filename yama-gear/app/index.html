@@ -2584,7 +2584,7 @@ function postHtml(po, full){
   const u = S.users[po.author];
   const photo = photoGrid(po.photos, po.ptags);
   return '<article class="post" data-post-id="'+po.id+'"'+(full ? '' : ' data-openpost="'+po.id+'"')+'>'+
-    '<div class="ph">'+avatar(po.author, 40)+'<div class="pu"><b data-user="'+po.author+'">'+esc(u.name)+'</b><span class="small">@'+u.handle+' ・ '+shortDate(po.date)+'</span></div>'+
+    '<div class="ph">'+avatar(po.author, 40)+'<div class="pu"><b data-user="'+po.author+'">'+esc(u.name)+'</b><span class="small">'+shortDate(po.date)+'</span></div>'+
       '<button type="button" class="iconbtn pmore" data-postmore="'+po.id+'" aria-label="その他">'+icon('more', 22, 'var(--mute)')+'</button></div>'+
     '<div class="pt">'+esc(po.list)+'</div>'+photo+
     '<div class="pacts">'+likeBtn(po)+'<button type="button" class="pshare" data-share="'+po.id+'" aria-label="送る">'+icon('send', 21, 'var(--mute)')+'</button></div>'+
