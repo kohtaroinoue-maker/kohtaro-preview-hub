@@ -210,6 +210,7 @@ input{font:inherit;color:inherit}
 .lcard .lw .num{font-size:22px}
 .bar{display:flex;height:10px;margin:14px 20px 8px;background:var(--hair);overflow:hidden}
 .bar i{display:block;height:100%;transition:width .45s var(--ease)}
+.ptagm{display:inline-flex;vertical-align:-1px;margin-left:6px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:0 20px;font-size:12px;color:var(--mute)}
 .legend span{display:flex;align-items:center;gap:5px}
 .legend i{width:9px;height:9px;display:inline-block}
@@ -2629,23 +2630,21 @@ function postClick(e, back){
 function openPostDetail(pid, back){
   const s = push(() => {
     const po = postById(pid); if (!po) return nav(back, '') + '<div class="scroll"></div>';
+    // 写真に写っているギアは、チップを並べず、持っていったギアの行に 🏷 を付ける
+    const tagSet = new Set(Object.values(po.ptags || {}).flat());
+    const tagMark = nm => tagSet.has(nm) ? '<span class="ptagm" role="img" aria-label="写真に写っている">'+icon('type', 13, 'var(--mute)')+'</span>' : '';
     let gearHtml;
-    if (po.gear) gearHtml = po.gear.map(byId).filter(Boolean).map(x => '<div class="gr" data-open="'+x.id+'"><span class="gi">'+icon(x.cat, 22)+'</span><span class="gt">'+esc(x.name)+'</span><span class="gv">'+wTxt(x.w)+'</span>'+icon('chev', 16, 'var(--faint)')+'</div>').join('');
+    if (po.gear) gearHtml = po.gear.map(byId).filter(Boolean).map(x => '<div class="gr" data-open="'+x.id+'"><span class="gi">'+icon(x.cat, 22)+'</span><span class="gt">'+esc(x.name)+tagMark(x.name)+'</span><span class="gv">'+wTxt(x.w)+'</span>'+icon('chev', 16, 'var(--faint)')+'</div>').join('');
     else gearHtml = po.items.map((it, i) => { const own = ownedOf(it[0]);   // 星は同じ場所: 持っている＝お気に入り、持っていない＝気になる
-      return '<div class="gr" data-pub="'+i+'"><span class="gi">'+icon(it[1], 22, 'var(--ink)', !own)+'</span><span class="gt">'+esc(it[0])+'<small>'+(own ? '持っている ・ ' : '')+wTxt(it[2])+'</small></span>'+
+      return '<div class="gr" data-pub="'+i+'"><span class="gi">'+icon(it[1], 22, 'var(--ink)', !own)+'</span><span class="gt">'+esc(it[0])+tagMark(it[0])+'<small>'+(own ? '持っている ・ ' : '')+wTxt(it[2])+'</small></span>'+
       (own ? '<button type="button" class="star" data-fav="'+own.id+'" aria-pressed="'+!!own.fav+'" aria-label="お気に入り">'+icon(own.fav ? 'star_on' : 'star', 22, 'var(--ink)')+'</button>' : wishStar(it[0], 'data-want="'+i+'"'))+icon('chev', 16, 'var(--faint)')+'</div>'; }).join('');
-    const tagNames = [...new Set(Object.values(po.ptags || {}).flat())];
     return nav(back, po.list) + '<div class="scroll">'+postHtml(po, true).replace('class="post"', 'class="post" style="border-top:0"')+
-      (tagNames.length ? '<div class="ghead" style="padding-top:8px"><b>写真に写っているギア</b></div><div class="catpick">'+tagNames.map(nm => '<button type="button" class="chip" data-gname="'+esc(nm)+'">'+icon('type', 13)+' '+esc(nm)+'</button>').join('')+'</div>' : '')+
       '<div class="ghead"><b>持っていったギア</b><span class="small" style="margin-left:auto">'+gearCount(po)+' 点</span></div>'+
 
       '<div class="group" style="margin-top:'+(po.gear ? 0 : 8)+'px">'+gearHtml+'</div><div style="height:40px"></div></div>';
   });
   s.addEventListener('click', e => {
     if (postClick(e, '戻る')) return;
-    const gn = e.target.closest('[data-gname]');
-    if (gn) { const po = postById(pid), it = (po.items || []).find(i => i[0] === gn.dataset.gname), g = S.gear.find(x => x.name === gn.dataset.gname);
-      return openGearPage(gn.dataset.gname, it ? it[1] : (g ? g.cat : 'other'), it ? it[2] : (g ? g.w : 0), '戻る'); }
     const fv = e.target.closest('[data-fav]'); if (fv) return toggleFav(fv.dataset.fav);
     const w = e.target.closest('[data-want]');
     if (w) { const it = postById(pid).items[+w.dataset.want]; toggleWish(it[0], it[1], it[2]); return; }
