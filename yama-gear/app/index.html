@@ -2634,9 +2634,9 @@ function openPostDetail(pid, back){
     const tagSet = new Set(Object.values(po.ptags || {}).flat());
     const tagMark = nm => tagSet.has(nm) ? '<span class="ptagm" role="img" aria-label="写真に写っている">'+icon('type', 13, 'var(--mute)')+'</span>' : '';
     let gearHtml;
-    if (po.gear) gearHtml = po.gear.map(byId).filter(Boolean).map(x => '<div class="gr" data-open="'+x.id+'"><span class="gi">'+icon(x.cat, 22)+'</span><span class="gt">'+esc(x.name)+tagMark(x.name)+'</span><span class="gv">'+wTxt(x.w)+'</span>'+icon('chev', 16, 'var(--faint)')+'</div>').join('');
+    if (po.gear) gearHtml = po.gear.map(byId).filter(Boolean).map(x => '<div class="gr" data-open="'+x.id+'"><span class="gt">'+esc(x.name)+tagMark(x.name)+'</span><span class="gv">'+wTxt(x.w)+'</span>'+icon('chev', 16, 'var(--faint)')+'</div>').join('');
     else gearHtml = po.items.map((it, i) => { const own = ownedOf(it[0]);   // 星は同じ場所: 持っている＝お気に入り、持っていない＝気になる
-      return '<div class="gr" data-pub="'+i+'"><span class="gi">'+icon(it[1], 22, 'var(--ink)', !own)+'</span><span class="gt">'+esc(it[0])+tagMark(it[0])+'<small>'+(own ? '持っている ・ ' : '')+wTxt(it[2])+'</small></span>'+
+      return '<div class="gr" data-pub="'+i+'"><span class="gt">'+esc(it[0])+tagMark(it[0])+'<small>'+(own ? '持っている ・ ' : '')+wTxt(it[2])+'</small></span>'+
       (own ? '<button type="button" class="star" data-fav="'+own.id+'" aria-pressed="'+!!own.fav+'" aria-label="お気に入り">'+icon(own.fav ? 'star_on' : 'star', 22, 'var(--ink)')+'</button>' : wishStar(it[0], 'data-want="'+i+'"'))+icon('chev', 16, 'var(--faint)')+'</div>'; }).join('');
     return nav(back, po.list) + '<div class="scroll">'+postHtml(po, true).replace('class="post"', 'class="post" style="border-top:0"')+
       '<div class="ghead"><b>持っていったギア</b><span class="small" style="margin-left:auto">'+gearCount(po)+' 点</span></div>'+
