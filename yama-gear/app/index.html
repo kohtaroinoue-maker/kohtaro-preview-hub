@@ -1850,7 +1850,7 @@ function renderLists(){
     const nw = tripW(next), [n, u] = fmtW(nw.base);
     hero = '<div class="hero" data-list="'+next.id+'"><div class="label">'+leftTxt(next.date)+'</div>'+
       '<div class="hn">'+esc(next.name)+'</div><div class="small">'+jpDate(next.date)+' から '+daysTxt(next.days)+(next.minTemp != null ? ' ・ 想定最低気温 '+tTxt(next.minTemp) : '')+(next.snow ? ' ・ 雪' : '')+((visibleCold(next) || {}).level === 'warn' ? '<span class="coldtag">寒さ注意</span>' : '')+'</div>'+
-      '<div class="hrow"><div><div class="small">ベースウェイト</div><span class="num" style="font-size:34px">'+n+'</span><span class="small"> '+u+'</span><div class="small">食料・水 '+wTxt(nw.cons)+'（パックウェイト '+wTxt(nw.pack)+'）・ '+nw.n+' 点</div></div>'+
+      '<div class="hrow"><div><div class="small">ベースウェイト</div><span class="num" style="font-size:34px">'+n+'</span><span class="small"> '+u+'</span><div class="small">パックウェイト '+wTxt(nw.pack)+'</div></div>'+
       '</div></div>';
   }
   p.innerHTML = '<div class="scroll"><header class="bighead">'+CONTOUR+'<div class="titleRow"><div><h1 class="title">Trip</h1></div></div></header>'+
