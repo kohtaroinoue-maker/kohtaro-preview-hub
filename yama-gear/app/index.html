@@ -206,7 +206,7 @@ input{font:inherit;color:inherit}
 .lcard + .lcard::before{content:'';position:absolute;top:0;left:20px;right:0;height:1px;background:var(--hair)}
 .lcard:active{background:var(--press)}
 .lcard .ln{font-family:var(--serif);font-weight:700;font-size:17px}
-.lcard .lw{margin-left:auto;text-align:right}
+.lcard .lw{margin-left:auto;text-align:right;flex:none;white-space:nowrap}
 .lcard .lw .num{font-size:22px}
 .bar{display:flex;height:10px;margin:14px 20px 8px;background:var(--hair);overflow:hidden}
 .bar i{display:block;height:100%;transition:width .45s var(--ease)}
@@ -1445,7 +1445,7 @@ function openWeight(id, back){
     const x = byId(id);
     if (e.target.closest('[data-meas]')) return openMeasure(x);
     if (e.target.closest('[data-unmeas]')) { const old = x.m; x.m = null; normGear(x); refreshAll(); toast('実測を消しました', '元に戻す', () => { x.m = old; normGear(x); refreshAll(); }); return; }
-    if (e.target.closest('[data-gtag]')) actionSheet([{ label:'ベース（装備）', value:'base' }, { label:'行動着（歩く時に着る服・靴など）', value:'worn' }, { label:'食料・水（燃料など減っていく物も）', value:'cons' }])
+    if (e.target.closest('[data-gtag]')) actionSheet([{ label:'ベースウェイト（装備）', value:'base' }, { label:'行動着（歩く時に着る服・靴など）', value:'worn' }, { label:'食料・水（燃料など減っていく物も）', value:'cons' }])
       .then(r => { if (!r) return; x.tag = r; refreshAll(); });
   });
 }
@@ -1746,11 +1746,11 @@ function openViewer(ids, idx, onDelete, ptags, canDel){
 /* ---------- Trip（山行計画） ---------- */
 const BAR = ['#141414','#1F5FBF','#5A5A55','#8FA9D6','#A8A8A0','#C9C9C0','#D8D8D0'];
 const listTotal = l => l.items.reduce((a, [gid, q]) => { const x = byId(gid); return a + (x ? x.w * q : 0); }, 0);
-// 重さの数え方: base＝装備（ベース）、cons＝消耗品（食料・水・燃料）、worn＝行動着（靴・着ている服）
+// 重さの数え方: base＝装備（ベースウェイト）、cons＝消耗品（食料・水・燃料）、worn＝行動着（靴・着ている服）
 // ギアごとに「いつもの数え方」（無ければカテゴリから）、山行ごとに上書きできる（l.wtag）
-const WTAG = { base:'ベース', worn:'行動着', cons:'食料・水' };
-const TGROUPS = [['base', 'ベース', 'なし'], ['cons', '食料・水', 'なし'], ['worn', '行動着', 'なし']];
-// 決めていなければ: 食料・水＝消耗品、足まわり（靴）＝行動着、それ以外（レインウェア・防寒着も）＝ベース。どれも編集できる
+const WTAG = { base:'ベースウェイト', worn:'行動着', cons:'食料・水' };
+const TGROUPS = [['base', 'ベースウェイト', 'なし'], ['cons', '食料・水', 'なし'], ['worn', '行動着', 'なし']];
+// 決めていなければ: 食料・水＝消耗品、足まわり（靴）＝行動着、それ以外（レインウェア・防寒着も）＝ベースウェイト。どれも編集できる
 const catTag = c => (PREF.catTag || {})[c] || (['food', 'water'].includes(c) ? 'cons' : c === 'footwear' ? 'worn' : 'base');
 const defaultTag = x => x.tag || catTag(x.cat);
 // 想定最低気温
@@ -1807,7 +1807,7 @@ const sumBy = (l, f) => l.items.reduce((a, [gid, q]) => { const x = byId(gid); r
 const listBase = l => sumBy(l, t => t === 'base');   // ベースウェイト＝消耗品と行動着を除く
 const listWorn = l => sumBy(l, t => t === 'worn');   // 行動着
 const listCons = l => sumBy(l, t => t === 'cons');   // 食料・水（消耗品）
-// ベース全体をまとめて量った値（l.baseM）があればそれを使う。ギアの合計と合わないことがあるので差も見せる
+// ベースウェイト全体をまとめて量った値（l.baseM）があればそれを使う。ギアの合計と合わないことがあるので差も見せる
 const effBase = l => l.baseM != null ? l.baseM : listBase(l);
 const measCount = l => l.items.filter(([gid]) => isMeas(byId(gid))).length;
 // 山行の重さ。完了した山行は、完了した時の値（実測ベース）を記録として使う
@@ -1838,7 +1838,7 @@ function tripCard(l){
   const sub = done ? daysTxt(l.days) + ((l.photos || []).length ? ' ・ 写真 ' + l.photos.length : '') + ' ・ ' + (tripPosts(l).length ? '投稿あり' : '未投稿')
     : daysTxt(l.days) + (l.minTemp != null ? ' ・ 最低 ' + tTxt(l.minTemp) : '') + (l.snow ? ' ・ 雪' : '') + ' ・ ' + leftTxt(l.date) + coldTag;
   return '<div class="lcard" data-list="'+l.id+'">'+dblk(l.date, done)+'<div style="min-width:0"><div class="ln">'+esc(l.name)+'</div><div class="small" style="margin-top:3px">'+sub+'</div></div>'+
-    '<div class="lw"><div class="small" style="font-size:10.5px">ベース</div><span class="num">'+n+'</span><small class="small"> '+u+'</small></div>'+icon('chev', 16, 'var(--faint)')+'</div>';
+    '<div class="lw"><div class="small" style="font-size:10.5px">ベースウェイト</div><span class="num">'+n+'</span><small class="small"> '+u+'</small></div>'+icon('chev', 16, 'var(--faint)')+'</div>';
 }
 function renderLists(){
   const p = $('#tp-plan');
@@ -2051,7 +2051,7 @@ function openList(lid){
           // 操作の入口は右端の「⋯」1 つ（個数・数え方・変更・外す）。長押しでも同じ窓が開く（近道）
           '<button type="button" class="rmore" data-rmenu="'+gid+'" aria-label="'+esc(x.name)+' の操作">'+icon('more', 20, 'var(--mute)')+'</button></div></div>';
     };
-    // 大枠: ベース（中はカテゴリ別）／食料・水／行動着
+    // 大枠: ベースウェイト（中はカテゴリ別）／食料・水／行動着
     const rows = TGROUPS.map(([tg, label, empty]) => {
       const its = items.filter(([gid]) => tagIn(l, gid) === tg);
       const inner = tg === 'base'
@@ -2149,7 +2149,7 @@ async function onListClick(e, s, lid){
       '<div class="gr static"><span class="gt"><b>＝ パックウェイト</b></span><span class="gv num" style="color:var(--ink)">'+wTxt(pack)+'</span></div>'+
       '<div class="gr static"><span class="gt">＋ 行動着</span><span class="gv">'+wTxt(worn)+'</span></div>'+
       '<div class="gr static"><span class="gt">＝ 全部（行動着も入れて）</span><span class="gv">'+wTxt(tot)+'</span></div></div>'+
-      '<p class="hint" style="margin-top:12px">持ち物の行の右の ⋯ から、ベース・食料・水・行動着を切り替えられます（この山行だけ）。ギアのいつもの数え方は、ギアの「重さ・出典」で決めます。</p>' });
+      '<p class="hint" style="margin-top:12px">持ち物の行の右の ⋯ から、ベースウェイト・食料・水・行動着を切り替えられます（この山行だけ）。ギアのいつもの数え方は、ギアの「重さ・出典」で決めます。</p>' });
   }
   if (e.target.closest('[data-addph]')) {
     const r = await actionSheet([{ label:'写真を撮る', value:1 }, { label:'ライブラリから選ぶ（3 枚）', value:3 }]);
@@ -2366,7 +2366,7 @@ function openAddGear(s, l, opt){
   const sel = new Set(); let q = (opt && opt.q) || '', cat = null, starOnly = false;
   const allItems = () => mine.concat(picked);
   const hits = () => { const m = gearMatcher(q); return mine.filter(x => (!cat || x.cat === cat) && (!starOnly || x.fav) && m(x)); };
-  // 入れる先（ベース／食料・水／行動着）。選んだ行に出す。初めはそのギアのいつもの数え方、押すと変えられる
+  // 入れる先（ベースウェイト／食料・水／行動着）。選んだ行に出す。初めはそのギアのいつもの数え方、押すと変えられる
   const dest = new Map();
   const tagOf = x => dest.get(x.id) || (l.wtag || {})[x.id] || defaultTag(x);
   const row = x => '<div class="gr" data-sel="'+x.id+'"><span class="chk'+(sel.has(x.id) ? ' on' : '')+'">'+(sel.has(x.id) ? icon('check', 16, 'var(--paper)') : '')+'</span>'+
@@ -2524,7 +2524,7 @@ function openFindNot(s, l, opt){
 /* ---------- Home（タイムライン・いいね・プロフィール） ---------- */
 SEED.users = {
   me:   { name:'あなた', handle:'your_name', bio:'週末に低山とテント泊。軽すぎない、ちょうどいい装備が好き。', color:'#141414', followers:12, following:18 },
-  sora: { name:'そら', handle:'sora_trail', bio:'UL 寄りのテント泊。ベース重量 4 kg 台を目指し中。', color:'#1F5FBF', followers:328, following:96, followed:true },
+  sora: { name:'そら', handle:'sora_trail', bio:'UL 寄りのテント泊。ベースウェイト 4 kg 台を目指し中。', color:'#1F5FBF', followers:328, following:96, followed:true },
   haru: { name:'ハル', handle:'haru_hike', bio:'日帰り中心。行動食と写真の記録。', color:'#A8461A', followers:84, following:120, followed:false },
   koke: { name:'こけもも', handle:'kokemomo', bio:'小屋泊と雪山入門。重くても安心な派。', color:'#5A5A55', followers:51, following:40, followed:false }
 };
@@ -2960,7 +2960,7 @@ function openSettings(){
       .then(ok => { if (ok) { S = JSON.parse(JSON.stringify(SEED)); PREF = JSON.parse(JSON.stringify(PREF_DEFAULT)); normAll(); refreshAll(); toast('最初に戻しました'); } });
     const r = e.target.closest('[data-s]'); if (!r) return;
     if (r.dataset.s === 'cats') {
-      // カテゴリごとの数え方（ベース／食料・水／行動着）。山行にギアを入れた時の初めの大枠になる（ギアごと・山行ごとにも変えられる）
+      // カテゴリごとの数え方（ベースウェイト／食料・水／行動着）。山行にギアを入れた時の初めの大枠になる（ギアごと・山行ごとにも変えられる）
       const cs = push(() => nav('設定', 'カテゴリ') + '<div class="scroll"><div class="ghead"><b>カテゴリ</b><span class="label">CATEGORIES</span><span class="small" style="margin-left:auto">数え方</span></div><div class="group">'+
         CATS.map(c => '<div class="gr" data-ctag="'+c.id+'"><span class="gi">'+icon(c.id, 22)+'</span><span class="gt">'+c.label+'<small>'+c.en+' ・ '+S.gear.filter(x => x.cat === c.id && x.status === 'owned').length+' 点</small></span><span class="gv">'+WTAG[catTag(c.id)]+'</span>'+icon('chev', 16, 'var(--faint)')+'</div>').join('')+'</div><div style="height:40px"></div></div>');
       cs.addEventListener('click', e2 => {
