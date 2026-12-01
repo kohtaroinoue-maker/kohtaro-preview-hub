@@ -1227,11 +1227,11 @@ function openDetail(id, backLabel){
     return nav(backLabel, x.name, '<button type="button" class="iconbtn" data-more aria-label="その他">'+icon('more', 24)+'</button>') +
       '<div class="scroll">'+
         gearPhotos(x, true)+
-        '<div class="dhead"><div class="label">'+c.en+' ・ '+c.label+'</div>'+
+        '<div class="dhead">'+
           '<div class="dname"><h2>'+esc(x.name)+'</h2>'+(x.status === 'wish' ? wishStar(x.name, 'data-unwish="'+x.id+'" style="margin-top:2px"', 24)
             : '<button type="button" class="star" data-fav="'+x.id+'" aria-label="お気に入り" style="margin-top:2px">'+icon(x.fav ? 'star_on' : 'star', 24, x.fav ? 'var(--ink)' : 'var(--faint)')+'</button>')+'</div>'+
           '<div class="brand">'+esc(x.brand)+'</div>'+
-          '<div class="bigw"><button type="button" class="bigwb" data-bigw aria-label="量った重さを入れる"><span class="num">'+n+'</span><span class="u">'+u+'</span></button>'+(isMeas(x) ? '<span class="badge b-m" data-go="weight">実測</span>' : '<span class="badge b-cat" data-go="weight">'+srcLabel(x)+'</span>')+'</div>'+
+          '<div class="bigw"><button type="button" class="bigwb" data-bigw aria-label="量った重さを入れる"><span class="num">'+n+'</span><span class="u">'+u+'</span></button></div>'+
           (ag ? '<div class="wishline">今の'+esc(ag.name)+'より '+delta(x.w - ag.w)+(x.price != null ? '　'+yen(x.price) : '')+'</div>' : '')+
           (x.plan ? '<div style="margin-top:6px"><span class="badge b-plan">買う予定</span></div>' : '')+
           '<div class="comm"><span><b class="num">'+community(x).own+'</b> 人が持っている</span><span><b class="num">'+community(x).interest+'</b> 人が気になる</span></div>'+
@@ -2688,7 +2688,7 @@ function openGearPage(name, cat, w, back){
     const x = { name, cat, w, type:null }, c = CAT[cat] || CAT.other, [n, u] = fmtW(w), cm = community(x);
     const ag = wishAgainst(x);
     return nav(back, name) + '<div class="scroll">'+gearPhotos(x)+
-      '<div class="dhead"><div class="label">'+c.en+' ・ '+c.label+'</div><div class="dname"><h2>'+esc(name)+'</h2>'+wishStar(name, 'data-interest style="margin-top:2px"', 24)+'</div><div class="brand">[ブランド]</div>'+
+      '<div class="dhead"><div class="dname"><h2>'+esc(name)+'</h2>'+wishStar(name, 'data-interest style="margin-top:2px"', 24)+'</div><div class="brand">[ブランド]</div>'+
         '<div class="bigw"><span class="num">'+n+'</span><span class="u">'+u+'</span></div>'+
         (ag ? '<div class="wishline">今の'+esc(ag.name)+'より '+delta(w - ag.w)+'</div>' : '')+
         '<div class="comm"><span><b class="num">'+cm.own+'</b> 人が持っている</span><span><b class="num">'+cm.interest+'</b> 人が気になる</span></div></div>'+
