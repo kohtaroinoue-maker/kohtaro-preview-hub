@@ -2167,8 +2167,11 @@ async function onListClick(e, s, lid){
   if (e.target.closest('[data-addgear]')) { if (await postedOk(s, l)) openAddGear(s, l); return; }
   if (e.target.closest('[data-tpost]')) return openPost(l.id, askRateOnce);
   if (e.target.closest('[data-tmore]')) {
-    const r = await actionSheet([{ label:'名前を変える', value:'rename' }].concat(isPast(l) ? [{ label:'ギアを追加', value:'add' }] : [], !isPast(l) && !l.photos.length ? [{ label:'写真を足す', value:'photo' }] : [], [{ label:'この持ち物で次の計画を作る', value:'copy' }, { label:'削除', value:'del', danger:true }]));
+    const r = await actionSheet([{ label:'名前を変える', value:'rename' }].concat(isPast(l) ? [{ label:'ギアを追加', value:'add' }] : [], !isPast(l) && !l.photos.length ? [{ label:'写真を足す', value:'photo' }] : [],
+      // 投稿はいつでもよい（行く前の「この装備で行きます」も、行った後も）。下に「この山行を投稿する」が出ている時は重ねない
+      isPast(l) && !tripPosts(l).length ? [] : [{ label:'この山行を投稿する', value:'post' }], [{ label:'この持ち物で次の計画を作る', value:'copy' }, { label:'削除', value:'del', danger:true }]));
     if (r === 'photo') return addTripPhotos(s, l);
+    if (r === 'post') return openPost(l.id, askRateOnce);
     if (r === 'add') { if (await postedOk(s, l)) openAddGear(s, l); return; }
     if (r === 'copy') openNewTrip({ from:l.id });
     if (r === 'rename') openSheet({ title:'名前を変える', right:'保存', body:'<div style="height:8px"></div><label class="field"><span>名前</span><input id="r-name" value="'+esc(l.name)+'"></label>',
@@ -2803,14 +2806,14 @@ $('#tp-home').addEventListener('click', e => {
   if (e.target.closest('[data-post]')) return openPost();
   postClick(e, 'Home');
 });
-// 投稿: 行った山行を選ぶと、ギアのリストと重さがそのまま載る。pre＝初めに選ぶ山行、after＝投稿した後
+// 投稿: 山行を選ぶと、ギアのリストと重さがそのまま載る。行く前でも後でもよい（2026-12-06）。pre＝初めに選ぶ山行、after＝投稿した後
 function openPost(pre, after, opt){
-  const doneTrips = S.lists.filter(isPast).sort((a, b) => b.date.localeCompare(a.date));
+  const trips = S.lists.slice().sort((a, b) => b.date.localeCompare(a.date)), doneTrips = trips.filter(isPast);
   // 初めに選ぶ山行: まだ投稿していない一番新しい山行（無ければ一番新しい山行）
-  let pick = pre || (doneTrips.find(l => !tripPosts(l).length) || doneTrips[0] || {}).id, photos = [];
+  let pick = pre || (doneTrips.find(l => !tripPosts(l).length) || doneTrips[0] || trips[0] || {}).id, photos = [];
   openSheet({ title:'投稿', right:'投稿', tall:true,
     body:'<div class="field" style="margin-bottom:6px"><span>どの山行？</span></div><div class="catpick">'+
-          doneTrips.map(l => '<button type="button" class="chip'+(l.id === pick ? ' on' : '')+'" data-pl="'+l.id+'">'+esc(l.name)+'</button>').join('')+'</div>'+
+          trips.map(l => '<button type="button" class="chip'+(l.id === pick ? ' on' : '')+'" data-pl="'+l.id+'">'+esc(l.name)+'</button>').join('')+'</div>'+
       '<div id="p-post">'+
       // 山行のギアのリストと重さは、そのまま投稿に載る
       '<label class="field"><span>ひとこと（なくても大丈夫）</span><textarea id="p-text" rows="5" placeholder="例: 朝は冷えた。行動食は半分余った。"></textarea></label>'+
