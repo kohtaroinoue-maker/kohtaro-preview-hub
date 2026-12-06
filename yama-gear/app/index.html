@@ -1827,7 +1827,7 @@ const wKind = w => w.whole || w.mc === w.n ? '実測' : '一部カタログ値';
 const TODAY = new Date(TODAY_STR + 'T00:00:00');
 const dObj = d => new Date(d + 'T00:00:00');
 const daysLeft = d => Math.round((dObj(d) - TODAY) / 864e5);
-// 山行に「完了」は無い。最終日が過ぎたら「行った山行」、それまでは「これから」（2026-12-06 浩太郎「日付が過ぎてたら過ぎただけ」）
+// 山行に「完了」は無い。最終日が過ぎたら「行った山行」、それまでは「これから」（2026-12-06 決定「日付が過ぎてたら過ぎただけ」）
 function endDate(l){ const x = dObj(l.date); x.setDate(x.getDate() + Math.max(1, l.days || 1) - 1); return x; }
 function isPast(l){ return endDate(l) < TODAY; }
 const WD = '日月火水木金土';
