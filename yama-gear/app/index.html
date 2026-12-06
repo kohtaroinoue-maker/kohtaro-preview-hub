@@ -785,6 +785,8 @@ const CAT_MERGE = { light:'small', electronics:'small', other:'small', rain:'clo
 const catOf = c => CAT_MERGE[c] || c;
 const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
 const BASE_CATS = new Set(['backpack', 'tent', 'sleep', 'clothing', 'cook', 'small', 'safety']);   // ベースウェイトの中のカテゴリ
+// 山行の中で見せるカテゴリ。人によって分け方が違うので、この山行だけ別のカテゴリに置ける（例: ダウンジャケットを寝具に。2026-12-06）。マイギアのカテゴリは変えない
+const tcatOf = (l, gid) => ((l.tcat || {})[gid]) || byId(gid).cat;
 const B = '[ブランド]';
 const g = (id, name, cat, type, w, src, extra) => Object.assign({ id, name, brand:B, cat, type, w, src, fav:false, status:'owned', use:[6,4] }, extra || {});
 const SEED = {
@@ -801,6 +803,7 @@ const SEED = {
     g('g9','ユウナギ フリース','clothing','中間着',310,'ok'),
     g('g10','ハレマ ジャケット','clothing','レインウェア上',290,'ok',{use:[6,6]}),
     g('g11','ハレマ パンツ','clothing','レインウェア下',220,'un'),
+    g('g20','ワタユキ ダウン','clothing','ダウンジャケット',250,'ok'),   // 寝具の ＋ から足す見本（人によっては寝る時の防寒として寝具に入れる）
     g('g12','イワネ トレック','footwear','登山靴',1240,'ok',{use:[6,6]}),
     g('g13','ホタルビ 400','small','ヘッドランプ',75,'ai',{use:[6,6],photos:['ph20','ph21']}),
     g('g14','マモリ キット S','safety','救急セット',180,'ok',{use:[6,6]}),
@@ -1581,7 +1584,7 @@ function aiGuess(name, id){
 // 見つからない物は「手で入力」。持っている／気になる の切り替えは、最初には置かない
 function openNew(opt){
   opt = opt || {};
-  let q = opt.q || '', pickedCat = null, asWish = false, aiFilled = false, aiBusy = false, aiRun = 0;
+  let q = opt.q || '', pickedCat = opt.cat || null, asWish = false, aiFilled = false, aiBusy = false, aiRun = 0;
   const extra = [], aiDone = new Set();
   // 窓を開いたまま続けて登録する。押した行は「✓ 登録済み」になり、もう一度押すと取り消す（行の id → { it:登録したギア, undo }）
   const got = new Map();
@@ -2068,7 +2071,7 @@ function openList(lid){
       const its = items.filter(([gid]) => tagIn(l, gid) === tg);
       const inner = tg === 'base'
         // 計画中は、持っているギアがあるカテゴリを空でも見出しだけ出し、見出しの ＋ からそのカテゴリのギアを足せる（行った山行は「…」の「ギアを追加」）
-        ? CATS.map(c => ({ c, its:its.filter(([gid]) => byId(gid).cat === c.id) }))
+        ? CATS.map(c => ({ c, its:its.filter(([gid]) => tcatOf(l, gid) === c.id) }))
             .filter(v => v.its.length || (!done && BASE_CATS.has(v.c.id) && S.gear.some(x => x.status === 'owned' && x.cat === v.c.id)))
             .map(v => '<div class="sec sub'+(v.its.length ? '' : ' empty')+'"><span class="h">'+v.c.label+'</span>'+
               (done ? '' : '<button type="button" class="secadd" data-addcat="'+v.c.id+'" aria-label="'+v.c.label+'のギアを追加">'+icon('plus', 17, 'var(--mute)')+'</button>')+'</div>'+v.its.map(rowOf).join('')).join('')
@@ -2241,6 +2244,8 @@ function rowMenu(s, l, gid){
       '<div class="rmh"><b>'+esc(x.name)+'</b><span class="num">'+wTxt(x.w * q)+'</span></div>'+
       '<div class="rmrow"><span>個数</span><div class="step"><button type="button" data-mq="-1" aria-label="減らす"'+(q <= 1 ? ' disabled' : '')+'>'+icon('minus', 16)+'</button><span class="q">'+q+'</span><button type="button" data-mq="1" aria-label="増やす">'+icon('plus', 16)+'</button></div></div>'+
       '<div class="rmrow"><span>数え方</span><div class="rmseg">'+TGROUPS.map(([t, label]) => '<button type="button" class="t-'+t+(t === tg ? ' on' : '')+'" data-mt="'+t+'" aria-pressed="'+(t === tg)+'">'+label+'</button>').join('')+'</div></div>'+
+      // この山行の中のカテゴリ（ベースウェイトに数える物だけ。カテゴリの見出しはベースウェイトの中にだけある）
+      (tg === 'base' ? '<button type="button" class="rmact" data-ma="cat">カテゴリ: '+CAT[tcatOf(l, gid)].label+(tcatOf(l, gid) !== x.cat ? '（この山行だけ）' : '')+icon('chev', 14, 'var(--mute)')+'</button>' : '')+
       '<button type="button" class="rmact" data-ma="swap">'+icon('swap', 18)+'変更</button>'+
       '<button type="button" class="rmact danger" data-ma="rm">'+icon('minus', 18, 'var(--red)')+'外す</button>';
   };
@@ -2258,6 +2263,14 @@ function rowMenu(s, l, gid){
     if (mt) { const t = mt.dataset.mt; l.wtag = l.wtag || {}; if (t === defaultTag(x)) delete l.wtag[gid]; else l.wtag[gid] = t; return refresh(); }
     const ma = e.target.closest('[data-ma]');
     if (ma && ma.dataset.ma === 'swap') return close(() => openSwap(s, l, gid));
+    if (ma && ma.dataset.ma === 'cat') return close(async () => {
+      const now = tcatOf(l, gid);
+      const r = await actionSheet([...BASE_CATS].map(c => ({ label:(c === now ? checkLbl() : '') + CAT[c].label + (c === x.cat ? '（マイギアのカテゴリ）' : ''), value:c })));
+      if (!r || r === now) return;
+      l.tcat = l.tcat || {}; if (r === x.cat) delete l.tcat[gid]; else l.tcat[gid] = r;
+      repaintTrip(s);
+      const row = s.querySelector('[data-row="'+gid+'"] .fg'); if (row) { row.classList.add('flash'); row.scrollIntoView({ block:'center', behavior:'smooth' }); }
+    });
     if (ma && ma.dataset.ma === 'rm') return close(() => removeFromList(s, l, gid));
   });
 }
@@ -2350,7 +2363,7 @@ function openSwap(ts, l, oldId){
     refreshAll();
     setTimeout(() => { const r = ts.querySelector('[data-row="'+gid+'"] .fg'); if (r) { r.classList.add('flash'); r.scrollIntoView({ block:'center', behavior:'smooth' }); } }, 480);
     toast('「' + byId(gid).name + '」に変更しました', '元に戻す', () => {
-      l.items = keep.items; l.wtag = keep.wtag;
+      l.items = keep.items; l.wtag = keep.wtag; if (keep.tcat) l.tcat = keep.tcat;
       if (made) { const k = S.gear.indexOf(made); if (k >= 0) S.gear.splice(k, 1); }
       refreshAll();
     });
@@ -2392,8 +2405,11 @@ function openAddGear(s, l, opt){
     // 選んで戻した持っていない物は、上にまとめる
     if (picked.length) h += '<div class="agg first"><b>持っていない</b><span class="small">'+picked.length+' 点</span></div>'+picked.map(row).join('')+
       '<div class="agg"><b>持っている</b><span class="small">'+own.length+' 点</span></div>';
-    if (own.length) return h + CATS.map(c => { const v = own.filter(x => x.cat === c.id);
-      return v.length ? '<div class="sec"><span class="h">'+c.label+'</span></div>'+v.map(row).join('') : ''; }).join('');
+    // カテゴリで絞っていても、打った言葉に当たるほかのカテゴリのギアは下に出す（寝具の ＋ から「ダウン」→ 衣類のダウンジャケットも選べる）
+    const mo = gearMatcher(q), oth = cat && name ? mine.filter(x => x.cat !== cat && (!starOnly || x.fav) && mo(x)) : [];
+    if (own.length || oth.length) return h + CATS.map(c => { const v = own.filter(x => x.cat === c.id);
+      return v.length ? '<div class="sec"><span class="h">'+c.label+'</span></div>'+v.map(row).join('') : ''; }).join('')+
+      (oth.length ? '<div class="agg"><b>ほかのカテゴリ</b><span class="small">'+oth.length+' 点</span></div><p class="hint" style="margin:0;padding:0 20px 4px">選ぶと、この山行では「'+CAT[cat].label+'」に入ります（マイギアのカテゴリは変わりません）</p>'+oth.map(row).join('') : '');
     // 持っているギアに無い時は、まだ登録していない持っているギアを、その場で登録して入れられる（ギアを登録の窓を重ねて開く）
     return h + '<div class="empty" style="padding-bottom:12px">'+(q || cat || starOnly ? '見つかりませんでした。' : '追加できるギアがありません。')+'</div>'+
       (starOnly ? '' : '<div class="agmore"><button type="button" class="mini" data-newown>'+icon('plus', 15)+'持っているギアを登録</button></div>');
@@ -2429,7 +2445,7 @@ function openAddGear(s, l, opt){
           picked = items; extra = ex; items.forEach(x => sel.add(x.id));
           q = ''; qi.value = ''; cat = null; starOnly = false; paint(); body.scrollTop = 0; sync(); flashRows(items);
         } });
-        if (e.target.closest('[data-newown]')) return openNew({ q:queryText(q), onDone:items => {
+        if (e.target.closest('[data-newown]')) return openNew({ q:queryText(q), cat, onDone:items => {
           // 登録した物は、選んだ状態で一覧に入れる（右上の「追加」で山行へ）。☆ まだ持っていない で登録した物は「持っていない」へ
           items.forEach(it => { (it.status === 'wish' ? picked : mine).push(it); sel.add(it.id); });
           refreshAll(); q = ''; qi.value = ''; cat = null; starOnly = false; paint(); body.scrollTop = 0; sync(); flashRows(items);
@@ -2442,12 +2458,14 @@ function openAddGear(s, l, opt){
         paintRow(id); sync();
       });
       if (b) b.onclick = () => {
-        const ids = [], made = [], keep = { items:l.items.map(i => i.slice()), wtag:Object.assign({}, l.wtag || {}) };
+        const ids = [], made = [], keep = { items:l.items.map(i => i.slice()), wtag:Object.assign({}, l.wtag || {}), tcat:Object.assign({}, l.tcat || {}) };
         sel.forEach(id => {
           const f = findFound(extra, id);   // 見本・AI で見つけた、まだ登録していないギア
           let gid = id;
           if (f) { const it = registerFound(f); gid = it.id; made.push(it); }
           ids.push(gid);
+          // カテゴリで絞って足した物は、この山行ではそのカテゴリに置く（ほかのカテゴリのギアを選んでも。例: 寝具の ＋ からダウンジャケット）
+          if (cat && BASE_CATS.has(cat)) { l.tcat = l.tcat || {}; if (byId(gid).cat === cat) delete l.tcat[gid]; else l.tcat[gid] = cat; }   // 絞りを「すべて」に外した時は置かない
           // 入れる先を変えた物は、この山行だけの数え方として覚える（いつもの数え方と同じなら何も持たない）
           if (dest.has(id)) { l.wtag = l.wtag || {}; if (dest.get(id) === defaultTag(byId(gid))) delete l.wtag[gid]; else l.wtag[gid] = dest.get(id); }
         });
@@ -2462,7 +2480,7 @@ function addedToTrip(s, l, ids, made, keep){
   if (made.length) refreshAll(); else repaintTrip(s);
   setTimeout(() => ids.forEach((id, k) => { const r = s.querySelector('[data-row="'+id+'"] .fg'); if (!r) return; r.classList.add('flash'); if (!k) r.scrollIntoView({ block:'center', behavior:'smooth' }); }), 200);
   toast(ids.length + ' 件を追加しました' + (made.length ? '（' + made.length + ' 件は「気になる」に登録）' : ''), '元に戻す', () => {
-    l.items = keep.items; l.wtag = keep.wtag;
+    l.items = keep.items; l.wtag = keep.wtag; if (keep.tcat) l.tcat = keep.tcat;
     made.forEach(it => { const k = S.gear.indexOf(it); if (k >= 0) S.gear.splice(k, 1); });
     refreshAll();
   });
