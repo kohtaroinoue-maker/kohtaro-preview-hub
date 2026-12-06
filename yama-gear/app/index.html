@@ -803,7 +803,8 @@ const SEED = {
     g('g9','ユウナギ フリース','clothing','中間着',310,'ok'),
     g('g10','ハレマ ジャケット','clothing','レインウェア上',290,'ok',{use:[6,6]}),
     g('g11','ハレマ パンツ','clothing','レインウェア下',220,'un'),
-    g('g20','ワタユキ ダウン','clothing','ダウンジャケット',250,'ok'),   // 寝具の ＋ から足す見本（人によっては寝る時の防寒として寝具に入れる）
+    g('g20','ワタユキ ダウン','clothing','ダウンジャケット',250,'ok'),
+    g('g21','ヨツユ ビビィ','tent','ビビィ',220,'ok'),   // 寝具の ＋ から足す見本（シュラフカバーとして寝具に入れる人もいる）   // 寝具の ＋ から足す見本（人によっては寝る時の防寒として寝具に入れる）
     g('g12','イワネ トレック','footwear','登山靴',1240,'ok',{use:[6,6]}),
     g('g13','ホタルビ 400','small','ヘッドランプ',75,'ai',{use:[6,6],photos:['ph20','ph21']}),
     g('g14','マモリ キット S','safety','救急セット',180,'ok',{use:[6,6]}),
@@ -2385,7 +2386,9 @@ function openAddGear(s, l, opt){
   const inList = new Set(l.items.map(i => i[0]));
   const mine = S.gear.filter(x => x.status === 'owned' && !inList.has(x.id));
   let picked = [], extra = [];   // 持っていないギアを探すで選んだ物（気になる・見本のカタログ・AI で調べた物）
-  const sel = new Set(); let q = (opt && opt.q) || '', cat = (opt && opt.cat) || null, starOnly = false;   // cat: カテゴリの見出しの ＋ から開いた時は、そのカテゴリで絞って開く
+  const sel = new Set(); let q = (opt && opt.q) || '', cat = (opt && opt.cat) || null, starOnly = false;
+  // 入れ先: カテゴリの見出しの ＋ から開いた時は、そのカテゴリ。チップで「すべて」やほかのカテゴリに切り替えて選んでも、ここに入れる（2026-12-06: 寝具の ＋ → ビビィを選んでも寝具へ）
+  const into = opt && opt.cat && BASE_CATS.has(opt.cat) ? opt.cat : null;   // 初めの絞り（cat）も同じカテゴリ。絞りは途中で変えられる
   const allItems = () => mine.concat(picked);
   const hits = () => { const m = gearMatcher(q); return mine.filter(x => (!cat || x.cat === cat) && (!starOnly || x.fav) && m(x)); };
   // 入れる先（ベースウェイト／食料・水／行動着）。選んだ行に出す。初めはそのギアのいつもの数え方、押すと変えられる
@@ -2409,12 +2412,12 @@ function openAddGear(s, l, opt){
     const mo = gearMatcher(q), oth = cat && name ? mine.filter(x => x.cat !== cat && (!starOnly || x.fav) && mo(x)) : [];
     if (own.length || oth.length) return h + CATS.map(c => { const v = own.filter(x => x.cat === c.id);
       return v.length ? '<div class="sec"><span class="h">'+c.label+'</span></div>'+v.map(row).join('') : ''; }).join('')+
-      (oth.length ? '<div class="agg"><b>ほかのカテゴリ</b><span class="small">'+oth.length+' 点</span></div><p class="hint" style="margin:0;padding:0 20px 4px">選ぶと、この山行では「'+CAT[cat].label+'」に入ります（マイギアのカテゴリは変わりません）</p>'+oth.map(row).join('') : '');
+      (oth.length ? '<div class="agg"><b>ほかのカテゴリ</b><span class="small">'+oth.length+' 点</span></div><p class="hint" style="margin:0;padding:0 20px 4px">'+(into ? '選ぶと、この山行では「'+CAT[into].label+'」に入ります（マイギアのカテゴリは変わりません）' : '選ぶと、それぞれのカテゴリに入ります')+'</p>'+oth.map(row).join('') : '');
     // 持っているギアに無い時は、まだ登録していない持っているギアを、その場で登録して入れられる（ギアを登録の窓を重ねて開く）
     return h + '<div class="empty" style="padding-bottom:12px">'+(q || cat || starOnly ? '見つかりませんでした。' : '追加できるギアがありません。')+'</div>'+
       (starOnly ? '' : '<div class="agmore"><button type="button" class="mini" data-newown>'+icon('plus', 15)+'持っているギアを登録</button></div>');
   };
-  openSheet({ title:'ギアを追加', right:'追加', tall:true,
+  openSheet({ title:into ? CAT[into].label + 'に追加' : 'ギアを追加', right:'追加', tall:true,
     body:'<div class="agtop"><div class="searchRow"><label class="search">'+icon('search', 18, 'var(--mute)')+'<input id="ag-q" type="search" enterkeyhint="search" placeholder="'+Q_HINT+'" autocomplete="off"></label></div></div>'+
       '<div class="chips" id="ag-chips"></div><div id="ag-list"></div>',
     onMount:(sh, close) => {
@@ -2464,8 +2467,8 @@ function openAddGear(s, l, opt){
           let gid = id;
           if (f) { const it = registerFound(f); gid = it.id; made.push(it); }
           ids.push(gid);
-          // カテゴリで絞って足した物は、この山行ではそのカテゴリに置く（ほかのカテゴリのギアを選んでも。例: 寝具の ＋ からダウンジャケット）
-          if (cat && BASE_CATS.has(cat)) { l.tcat = l.tcat || {}; if (byId(gid).cat === cat) delete l.tcat[gid]; else l.tcat[gid] = cat; }   // 絞りを「すべて」に外した時は置かない
+          // カテゴリの見出しの ＋ から足した物は、この山行ではそのカテゴリに置く（ほかのカテゴリのギアを選んでも。例: 寝具の ＋ からダウンジャケット・ビビィ）
+          if (into) { l.tcat = l.tcat || {}; if (byId(gid).cat === into) delete l.tcat[gid]; else l.tcat[gid] = into; }
           // 入れる先を変えた物は、この山行だけの数え方として覚える（いつもの数え方と同じなら何も持たない）
           if (dest.has(id)) { l.wtag = l.wtag || {}; if (dest.get(id) === defaultTag(byId(gid))) delete l.wtag[gid]; else l.wtag[gid] = dest.get(id); }
         });
