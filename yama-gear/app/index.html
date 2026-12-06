@@ -785,8 +785,15 @@ const CAT_MERGE = { light:'small', electronics:'small', other:'small', rain:'clo
 const catOf = c => CAT_MERGE[c] || c;
 const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
 const BASE_CATS = new Set(['backpack', 'tent', 'sleep', 'clothing', 'cook', 'small', 'safety']);   // ベースウェイトの中のカテゴリ
-// 山行の中で見せるカテゴリ。人によって分け方が違うので、この山行だけ別のカテゴリに置ける（例: ダウンジャケットを寝具に。2026-12-06）。マイギアのカテゴリは変えない
-const tcatOf = (l, gid) => ((l.tcat || {})[gid]) || byId(gid).cat;
+// 山行の分け方（シェルター・寝具…の見出し）は、ギアのカテゴリとは別の次元（2026-12-06）。
+// ギアのカテゴリ＝その道具が何か（Gear の一覧・検索・AI）。山行の分け方＝その山行で何として使うか（例: ダウンジャケットを寝具に）。
+// 決まり方: この山行で決めた分け方 → そのギアのいつもの分け方（前に山行で変えた物を覚える）→ ギアのカテゴリ
+const tcatOf = (l, gid) => { const x = byId(gid); return ((l.tcat || {})[gid]) || x.pcat || x.cat; };
+// 山行で分け方を決めた時: この山行に置き、次からもそうする（いつもの分け方として覚える。ギアのカテゴリは変えない）
+function setTripCat(l, gid, c){
+  const x = byId(gid); l.tcat = l.tcat || {};
+  if (c === x.cat) { delete l.tcat[gid]; delete x.pcat; } else { l.tcat[gid] = c; x.pcat = c; }
+}
 const B = '[ブランド]';
 const g = (id, name, cat, type, w, src, extra) => Object.assign({ id, name, brand:B, cat, type, w, src, fav:false, status:'owned', use:[6,4] }, extra || {});
 const SEED = {
@@ -2073,7 +2080,7 @@ function openList(lid){
       const inner = tg === 'base'
         // 計画中は、持っているギアがあるカテゴリを空でも見出しだけ出し、見出しの ＋ からそのカテゴリのギアを足せる（行った山行は「…」の「ギアを追加」）
         ? CATS.map(c => ({ c, its:its.filter(([gid]) => tcatOf(l, gid) === c.id) }))
-            .filter(v => v.its.length || (!done && BASE_CATS.has(v.c.id) && S.gear.some(x => x.status === 'owned' && x.cat === v.c.id)))
+            .filter(v => v.its.length || (!done && BASE_CATS.has(v.c.id) && S.gear.some(x => x.status === 'owned' && (x.pcat || x.cat) === v.c.id)))
             .map(v => '<div class="sec sub'+(v.its.length ? '' : ' empty')+'"><span class="h">'+v.c.label+'</span>'+
               (done ? '' : '<button type="button" class="secadd" data-addcat="'+v.c.id+'" aria-label="'+v.c.label+'のギアを追加">'+icon('plus', 17, 'var(--mute)')+'</button>')+'</div>'+v.its.map(rowOf).join('')).join('')
         : its.map(rowOf).join('');
@@ -2246,7 +2253,7 @@ function rowMenu(s, l, gid){
       '<div class="rmrow"><span>個数</span><div class="step"><button type="button" data-mq="-1" aria-label="減らす"'+(q <= 1 ? ' disabled' : '')+'>'+icon('minus', 16)+'</button><span class="q">'+q+'</span><button type="button" data-mq="1" aria-label="増やす">'+icon('plus', 16)+'</button></div></div>'+
       '<div class="rmrow"><span>数え方</span><div class="rmseg">'+TGROUPS.map(([t, label]) => '<button type="button" class="t-'+t+(t === tg ? ' on' : '')+'" data-mt="'+t+'" aria-pressed="'+(t === tg)+'">'+label+'</button>').join('')+'</div></div>'+
       // この山行の中のカテゴリ（ベースウェイトに数える物だけ。カテゴリの見出しはベースウェイトの中にだけある）
-      (tg === 'base' ? '<button type="button" class="rmact" data-ma="cat">カテゴリ: '+CAT[tcatOf(l, gid)].label+(tcatOf(l, gid) !== x.cat ? '（この山行だけ）' : '')+icon('chev', 14, 'var(--mute)')+'</button>' : '')+
+      (tg === 'base' ? '<button type="button" class="rmact" data-ma="cat">カテゴリ: '+CAT[tcatOf(l, gid)].label+(tcatOf(l, gid) !== x.cat ? '（ギアのカテゴリは'+CAT[x.cat].label+'）' : '')+icon('chev', 14, 'var(--mute)')+'</button>' : '')+
       '<button type="button" class="rmact" data-ma="swap">'+icon('swap', 18)+'変更</button>'+
       '<button type="button" class="rmact danger" data-ma="rm">'+icon('minus', 18, 'var(--red)')+'外す</button>';
   };
@@ -2266,9 +2273,9 @@ function rowMenu(s, l, gid){
     if (ma && ma.dataset.ma === 'swap') return close(() => openSwap(s, l, gid));
     if (ma && ma.dataset.ma === 'cat') return close(async () => {
       const now = tcatOf(l, gid);
-      const r = await actionSheet([...BASE_CATS].map(c => ({ label:(c === now ? checkLbl() : '') + CAT[c].label + (c === x.cat ? '（マイギアのカテゴリ）' : ''), value:c })));
+      const r = await actionSheet([...BASE_CATS].map(c => ({ label:(c === now ? checkLbl() : '') + CAT[c].label + (c === x.cat ? '（ギアのカテゴリ）' : ''), value:c })));
       if (!r || r === now) return;
-      l.tcat = l.tcat || {}; if (r === x.cat) delete l.tcat[gid]; else l.tcat[gid] = r;
+      setTripCat(l, gid, r);
       repaintTrip(s);
       const row = s.querySelector('[data-row="'+gid+'"] .fg'); if (row) { row.classList.add('flash'); row.scrollIntoView({ block:'center', behavior:'smooth' }); }
     });
@@ -2390,7 +2397,7 @@ function openAddGear(s, l, opt){
   // 入れ先: カテゴリの見出しの ＋ から開いた時は、そのカテゴリ。チップで「すべて」やほかのカテゴリに切り替えて選んでも、ここに入れる（2026-12-06: 寝具の ＋ → ビビィを選んでも寝具へ）
   const into = opt && opt.cat && BASE_CATS.has(opt.cat) ? opt.cat : null;   // 初めの絞り（cat）も同じカテゴリ。絞りは途中で変えられる
   const allItems = () => mine.concat(picked);
-  const hits = () => { const m = gearMatcher(q); return mine.filter(x => (!cat || x.cat === cat) && (!starOnly || x.fav) && m(x)); };
+  const hits = () => { const m = gearMatcher(q); return mine.filter(x => (!cat || x.cat === cat || x.pcat === cat) && (!starOnly || x.fav) && m(x)); };   // いつもの分け方がそのカテゴリの物も出す
   // 入れる先（ベースウェイト／食料・水／行動着）。選んだ行に出す。初めはそのギアのいつもの数え方、押すと変えられる
   const dest = new Map();
   const tagOf = x => dest.get(x.id) || (l.wtag || {})[x.id] || defaultTag(x);
@@ -2409,10 +2416,10 @@ function openAddGear(s, l, opt){
     if (picked.length) h += '<div class="agg first"><b>持っていない</b><span class="small">'+picked.length+' 点</span></div>'+picked.map(row).join('')+
       '<div class="agg"><b>持っている</b><span class="small">'+own.length+' 点</span></div>';
     // カテゴリで絞っていても、打った言葉に当たるほかのカテゴリのギアは下に出す（寝具の ＋ から「ダウン」→ 衣類のダウンジャケットも選べる）
-    const mo = gearMatcher(q), oth = cat && name ? mine.filter(x => x.cat !== cat && (!starOnly || x.fav) && mo(x)) : [];
+    const mo = gearMatcher(q), oth = cat && name ? mine.filter(x => x.cat !== cat && x.pcat !== cat && (!starOnly || x.fav) && mo(x)) : [];
     if (own.length || oth.length) return h + CATS.map(c => { const v = own.filter(x => x.cat === c.id);
       return v.length ? '<div class="sec"><span class="h">'+c.label+'</span></div>'+v.map(row).join('') : ''; }).join('')+
-      (oth.length ? '<div class="agg"><b>ほかのカテゴリ</b><span class="small">'+oth.length+' 点</span></div><p class="hint" style="margin:0;padding:0 20px 4px">'+(into ? '選ぶと、この山行では「'+CAT[into].label+'」に入ります（マイギアのカテゴリは変わりません）' : '選ぶと、それぞれのカテゴリに入ります')+'</p>'+oth.map(row).join('') : '');
+      (oth.length ? '<div class="agg"><b>ほかのカテゴリ</b><span class="small">'+oth.length+' 点</span></div><p class="hint" style="margin:0;padding:0 20px 4px">'+(into ? '選ぶと「'+CAT[into].label+'」に入ります。次の山行からも'+CAT[into].label+'に入ります（ギアのカテゴリは変わりません）' : '選ぶと、それぞれのカテゴリに入ります')+'</p>'+oth.map(row).join('') : '');
     // 持っているギアに無い時は、まだ登録していない持っているギアを、その場で登録して入れられる（ギアを登録の窓を重ねて開く）
     return h + '<div class="empty" style="padding-bottom:12px">'+(q || cat || starOnly ? '見つかりませんでした。' : '追加できるギアがありません。')+'</div>'+
       (starOnly ? '' : '<div class="agmore"><button type="button" class="mini" data-newown>'+icon('plus', 15)+'持っているギアを登録</button></div>');
@@ -2468,7 +2475,7 @@ function openAddGear(s, l, opt){
           if (f) { const it = registerFound(f); gid = it.id; made.push(it); }
           ids.push(gid);
           // カテゴリの見出しの ＋ から足した物は、この山行ではそのカテゴリに置く（ほかのカテゴリのギアを選んでも。例: 寝具の ＋ からダウンジャケット・ビビィ）
-          if (into) { l.tcat = l.tcat || {}; if (byId(gid).cat === into) delete l.tcat[gid]; else l.tcat[gid] = into; }
+          if (into) setTripCat(l, gid, into);
           // 入れる先を変えた物は、この山行だけの数え方として覚える（いつもの数え方と同じなら何も持たない）
           if (dest.has(id)) { l.wtag = l.wtag || {}; if (dest.get(id) === defaultTag(byId(gid))) delete l.wtag[gid]; else l.wtag[gid] = dest.get(id); }
         });
