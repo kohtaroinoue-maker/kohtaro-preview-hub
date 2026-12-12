@@ -174,6 +174,11 @@ input{font:inherit;color:inherit}
 .ghead b{font-family:var(--serif);font-size:15px}
 .gr{position:relative;display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 12px 8px 20px;cursor:pointer;transition:background .12s;user-select:none;-webkit-user-select:none}
 .gr + .gr::before{content:'';position:absolute;top:0;left:56px;right:0;height:1px;background:var(--hair)}
+/* 投稿の持っていったギア: カテゴリ名は薄く、横の線は消し、ギア名はカテゴリ名より少し右から（2026-12-12） */
+.pgear .group{border:0;margin-top:2px!important}
+.pgear .gr + .gr::before{display:none}
+.pgear .gr{padding-left:34px;min-height:50px}
+.pgear .sec.sub .h{color:var(--faint);font-weight:500}
 .gr:active{background:var(--press)}
 .gr .gi{width:24px;flex:none;display:flex;justify-content:center}
 .gr .gt{flex:1;min-width:0;font-size:15px}
@@ -2718,7 +2723,7 @@ function openPostDetail(pid, back){
     }).join('');
     return nav(back, po.list) + '<div class="scroll">'+postHtml(po, true).replace('class="post"', 'class="post" style="border-top:0"')+
       '<div class="ghead"><b>持っていったギア</b><span class="small" style="margin-left:auto">'+gearCount(po)+' 点</span></div>'+
-      gearHtml+'<div style="height:40px"></div></div>';
+      '<div class="pgear">'+gearHtml+'</div><div style="height:40px"></div></div>';
   });
   s.addEventListener('click', e => {
     if (postClick(e, '戻る')) return;
