@@ -478,6 +478,11 @@ input{font:inherit;color:inherit}
 .sec.sub{position:relative;z-index:1;padding:22px 20px 0;margin-bottom:-6px;line-height:1.3}   /* 見出しは下のギアに近づける（前のギアとは離す） */
 .sec.sub .h{font-family:var(--sans);font-size:12px;font-weight:700;color:var(--mute);letter-spacing:.04em}
 .tempty{padding:12px 20px;font-size:12.5px;color:var(--faint)}
+.tagrow{display:flex;flex-wrap:wrap;gap:6px;padding:6px 20px 4px}
+.tagc{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 12px;border:1px solid var(--line);border-radius:16px;font-size:13px;color:var(--mute);background:none}
+.tagc.u{color:var(--ink);border-color:var(--ink);padding-right:4px}
+.tagc.add{border-style:dashed;color:var(--ink);cursor:pointer}
+.tagx{width:28px;height:28px;border:none;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--mute)}
 /* カテゴリの見出しの小さい ＋（そのカテゴリの持っているギアから足す。2026-12-06） */
 .secadd{margin:-8px -10px -8px auto;align-self:center;width:40px;height:34px;border:none;background:none;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--mute)}
 .secadd:active{background:var(--line)}
@@ -791,7 +796,9 @@ const BASE_CATS = new Set(['backpack', 'tent', 'sleep', 'clothing', 'cook', 'sma
 // タグは登録した時にアプリが種類から付けておく（種類・カテゴリの名前・兼用の分）。足す・外すはユーザーができる
 const TYPE_TAGS = { 'ビビィ':['寝具'], 'シュラフカバー':['シェルター'], 'ポンチョタープ':['ポンチョ', 'タープ', '雨具', '衣類'], 'ダウンジャケット':['防寒着', '寝具'], 'レインウェア上':['雨具'], 'レインウェア下':['雨具'] };
 const autoTags = x => [...new Set([x.type, CAT[x.cat] && CAT[x.cat].label].concat(TYPE_TAGS[x.type] || []).filter(Boolean))];
-const tagsOf = x => x.tags || autoTags(x);
+const tagsOf = x => x.tags || autoTags(x);   // アプリのタグ（ユーザーは変えない。2026-12-12）
+// 自分のタグ（ユーザーが自由に付ける。検索だけに使う。並ぶ場所・持ち物チェックには使わない）
+const userTags = x => x.utags || [];
 const hasCatTag = (x, c) => x.cat === c || tagsOf(x).includes(CAT[c].label);   // カテゴリの ＋ で出す物: そのカテゴリか、そのカテゴリ名のタグがある物
 const tcatOf = (l, gid) => byId(gid).cat;   // 山行でもギアのカテゴリに並ぶ
 // ほかのカテゴリ名のタグ（兼用の印に出す）
@@ -819,7 +826,7 @@ const SEED = {
     g('g9','ユウナギ フリース','clothing','中間着',310,'ok'),
     g('g10','ハレマ ジャケット','clothing','レインウェア上',290,'ok',{use:[6,6]}),
     g('g11','ハレマ パンツ','clothing','レインウェア下',220,'un'),
-    g('g20','ワタユキ ダウン','clothing','ダウンジャケット',250,'ok'),
+    g('g20','ワタユキ ダウン','clothing','ダウンジャケット',250,'ok',{utags:['冬用']}),
     g('g21','ヨツユ ビビィ','tent','ビビィ',220,'ok'),
     g('g22','アマガサ ポンチョタープ','tent','ポンチョタープ',290,'ok'),   // 兼用の見本（カテゴリはシェルター 1 つ、タグにポンチョ・雨具・衣類）   // 寝具の ＋ から足す見本（シュラフカバーとして寝具に入れる人もいる）   // 寝具の ＋ から足す見本（人によっては寝る時の防寒として寝具に入れる）
     g('g12','イワネ トレック','footwear','登山靴',1240,'ok',{use:[6,6]}),
@@ -934,7 +941,7 @@ function numCond(t){
   if (m) return { key:'w', op:OP_SYM[m[1]], v:+m[2] * UNIT_G[m[3] || 'g'] };
   return null;
 }
-const hayOf = x => normQ([x.name, x.brand || '', CAT[x.cat] ? CAT[x.cat].label + ' ' + CAT[x.cat].en : '', x.type || ''].join(' '));
+const hayOf = x => normQ([x.name, x.brand || '', CAT[x.cat] ? CAT[x.cat].label + ' ' + CAT[x.cat].en : '', x.type || ''].concat(x.tags || [], TYPE_TAGS[x.type] || [], x.utags || []).join(' '));
 const qTokens = q => normQ(q).replace(/(\d)\s+(kg|g|oz|lb)(?![a-z])/g, '$1$2').replace(/\s+(以下|以内|未満|以上)/g, '$1').split(/\s+/).filter(Boolean);
 function gearMatcher(query){
   const tests = qTokens(query).map(t => {
@@ -1270,7 +1277,7 @@ function openDetail(id, backLabel){
         '</div>'+
         '<div class="group">'+
           gr('weight', '重さ・出典', isMeas(x) ? '実測' : x.src === 'ai' ? 'AI推定（未実測）' : x.src === 'un' ? '未確認' : 'カタログ値（未実測）', 'weight')+
-          gr('type', '種類・カテゴリ', (x.type || '未設定') + ' ・ ' + c.label, 'type')+
+          gr('type', '種類・カテゴリ・タグ', (x.type || '未設定') + ' ・ ' + c.label + (userTags(x).length ? ' ・ #' + userTags(x).join(' #') : ''), 'type')+
           gr('mountain', '山行で使った', !x.use ? '記録なし' : x.use[0]+' 回', 'usage')+
           (isBag(x) ? gr('temp', '対応温度', x.comfort == null ? '未設定' : tTxt(x.comfort), 'comfort', '') : '')+
           gr('note', 'スペック・メモ', '', 'specs')+
@@ -1507,13 +1514,24 @@ function openFieldSheet(title, val, opt, save){
 function openType(id, back){
   push(() => {
     const x = byId(id); if (!x) return nav(back, '') + '<div class="scroll"></div>';
-    return nav(back, '種類・カテゴリ') + '<div class="scroll"><div class="ghead"><b>カテゴリ</b></div><div class="group" style="margin-top:0">'+
+    return nav(back, '種類・カテゴリ・タグ') + '<div class="scroll"><div class="ghead"><b>カテゴリ</b></div><div class="group" style="margin-top:0">'+
       CATS.map(c => '<div class="gr'+(c.id === x.cat ? ' check' : '')+'" data-pick="'+c.id+'"><span class="gi">'+icon(c.id, 22)+'</span><span class="gt">'+c.label+'</span><span class="gv">'+(c.id === x.cat ? icon('check', 20, 'var(--blue)') : '')+'</span></div>').join('')+
       '</div><div class="ghead"><b>種類</b></div>'+
-      '<div class="group"><div class="gr" data-tyed><span class="gt">今の種類</span><span class="gv">'+esc(x.type || '未設定')+'</span>'+icon('chev', 16, 'var(--faint)')+'</div></div><div style="height:40px"></div></div>';
+      '<div class="group"><div class="gr" data-tyed><span class="gt">今の種類</span><span class="gv">'+esc(x.type || '未設定')+'</span>'+icon('chev', 16, 'var(--faint)')+'</div></div>'+
+      // タグは 2 つ: アプリのタグ（種類から自動。変えない）と、自分のタグ（自由。検索に使う）
+      '<div class="ghead"><b>タグ</b><span class="small" style="margin-left:auto">アプリが付けます</span></div>'+
+      '<div class="tagrow">'+tagsOf(x).map(t => '<span class="tagc">'+esc(t)+'</span>').join('')+'</div>'+
+      '<p class="hint">何として使えるか。カテゴリの ＋ の絞り込みや、持ち物チェック（雨具・ライトなど）に使います</p>'+
+      '<div class="ghead"><b>自分のタグ</b></div>'+
+      '<div class="tagrow">'+userTags(x).map((t, i) => '<span class="tagc u">#'+esc(t)+'<button type="button" class="tagx" data-utdel="'+i+'" aria-label="タグ「'+esc(t)+'」を外す">'+icon('close', 14)+'</button></span>').join('')+
+        '<button type="button" class="tagc add" data-utadd>'+icon('plus', 14)+'タグを足す</button></div>'+
+      '<p class="hint">自由に付けられます（例: 冬用・お下がり・夫婦で共用）。検索で探せます</p><div style="height:40px"></div></div>';
   }).addEventListener('click', e => {
     const x = byId(id); if (!x) return;
     // 種類: 同じカテゴリで使われている種類から選ぶか、打って入れる（寝袋にすると寒さの知らせが効く）
+    if (e.target.closest('[data-utadd]')) return openFieldSheet('自分のタグ', '', { ph:'例: 冬用', chips:[...new Set(S.gear.flatMap(userTags))].filter(t => !userTags(x).includes(t)) }, v => { v = v.replace(/^#/, '').trim(); if (v && !userTags(x).includes(v)) x.utags = userTags(x).concat(v); });
+    const ud = e.target.closest('[data-utdel]');
+    if (ud) { const keep = userTags(x).slice(), t = keep[+ud.dataset.utdel]; x.utags = keep.filter((_, i) => i !== +ud.dataset.utdel); refreshAll(); toast('タグ「' + t + '」を外しました', '元に戻す', () => { x.utags = keep; refreshAll(); }); return; }
     if (e.target.closest('[data-tyed]')) return openFieldSheet('種類', x.type, { ph:'例: 寝袋', chips:[...new Set(S.gear.concat(FIND).filter(v => v.cat === x.cat && v.type).map(v => v.type))] }, v => { x.type = v || null; });
     const p = e.target.closest('[data-pick]'); if (!p) return;
     if (x.cat === p.dataset.pick) return;
