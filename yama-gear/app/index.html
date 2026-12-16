@@ -491,7 +491,7 @@ input{font:inherit;color:inherit}
 /* カテゴリの見出しの小さい ＋（そのカテゴリの持っているギアから足す。2026-12-06） */
 .secadd{margin:-8px -10px -8px auto;align-self:center;width:40px;height:34px;border:none;background:none;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--mute)}
 .secadd:active{background:var(--line)}
-.sec.sub.empty .h{color:var(--faint)}
+/* 空のカテゴリも、入っているカテゴリと同じ色（2026-12-16: 色が違うと分かりにくい） */
 .cold{position:relative;padding-right:34px;overflow:hidden;transition:height .22s var(--ease),opacity .22s,margin .22s,padding .22s}
 .cold.closing{height:0 !important;opacity:0;margin-top:0;padding-top:0;padding-bottom:0}
 .coldx{position:absolute;right:4px;top:4px;width:30px;height:30px;display:flex;align-items:center;justify-content:center}
