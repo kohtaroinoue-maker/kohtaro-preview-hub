@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>山ギア デザイン違い</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700;900&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<style>
+/* 6 枚のカードを縦に並べ、それぞれの色見本と「開く」だけ。今のデザインと同じ書体・色の考え方 */
+:root{--paper:#FAFAF6;--ink:#141414;--mute:#5A5A55;--line:#D8D8D0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:'Noto Sans JP',system-ui,sans-serif;padding:24px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+.wrap{max-width:520px;margin:0 auto}
+h1{font-family:'Noto Serif JP',serif;font-weight:900;font-size:26px;margin:0 0 4px}
+p.lead{margin:0 0 20px;color:var(--mute);font-size:13px;line-height:1.7}
+a.card{display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;padding:14px;margin-bottom:10px;border:1.5px solid var(--ink);color:inherit;text-decoration:none}
+a.card:active{opacity:.7}
+.no{font-family:'Noto Serif JP',serif;font-weight:900;font-size:28px;text-align:center}
+.t b{display:block;font-size:16px}
+.t span{display:block;font-size:12.5px;color:var(--mute);margin-top:2px;line-height:1.5}
+.sw{display:flex;gap:4px;margin-top:8px}
+.sw i{width:22px;height:22px;border:1px solid rgba(0,0,0,.15);display:block}
+.go{font-size:13px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>デザイン違い</h1>
+  <p class="lead">今のデザインをもとに、色・書体・角だけを少し変えた 5 パターンです。押すとそのデザインでデモが開きます（中身・動きは同じ）。</p>
+  <a class="card" href="../app/"><span class="no">0</span><span class="t"><b>今のデザイン</b><span>くらべる元</span><span class="sw"><i style="background:#FAFAF6"></i><i style="background:#141414"></i><i style="background:#5A5A55"></i><i style="background:#1F5FBF"></i><i style="background:#A8461A"></i></span></span><span class="go">開く →</span></a>
+  <a class="card" href="../app/?skin=1"><span class="no">1</span><span class="t"><b>森</b><span>紙をほんのり緑に、強調色を深い緑に</span><span class="sw"><i style="background:#F5F7F2"></i><i style="background:#18241D"></i><i style="background:#56625A"></i><i style="background:#2E6B4E"></i><i style="background:#A8461A"></i></span></span><span class="go">開く →</span></a>
+  <a class="card" href="../app/?skin=2"><span class="no">2</span><span class="t"><b>雪</b><span>青みのある白、強調色をはっきりした青に</span><span class="sw"><i style="background:#F7F9FB"></i><i style="background:#111A24"></i><i style="background:#55606C"></i><i style="background:#1E63D6"></i><i style="background:#A8461A"></i></span></span><span class="go">開く →</span></a>
+  <a class="card" href="../app/?skin=3"><span class="no">3</span><span class="t"><b>ブナ</b><span>あたたかい砂色、強調色を琥珀に</span><span class="sw"><i style="background:#FAF7F1"></i><i style="background:#231C16"></i><i style="background:#685B4F"></i><i style="background:#9A5B12"></i><i style="background:#A8461A"></i></span></span><span class="go">開く →</span></a>
+  <a class="card" href="../app/?skin=4"><span class="no">4</span><span class="t"><b style="font-family:'Zen Maru Gothic',sans-serif">やわらか</b><span>色はそのまま。書体を丸ゴシックに、ボタンの角を丸く、数字もゴシックに</span><span class="sw"><i style="background:#FAFAF6;border-radius:6px"></i><i style="background:#141414;border-radius:6px"></i><i style="background:#5A5A55;border-radius:6px"></i><i style="background:#2B66C4;border-radius:6px"></i><i style="background:#A8461A;border-radius:6px"></i></span></span><span class="go">開く →</span></a>
+  <a class="card" href="../app/?skin=5"><span class="no">5</span><span class="t"><b>くっきり</b><span>真っ白な紙と黒い文字。大枠の線を太く、数字はゴシックの太字に</span><span class="sw"><i style="background:#FFFFFF"></i><i style="background:#000000"></i><i style="background:#4A4A4A"></i><i style="background:#0050D0"></i><i style="background:#A8461A"></i></span></span><span class="go">開く →</span></a>
+</div>
+</body>
+</html>
